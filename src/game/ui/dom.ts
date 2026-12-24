@@ -4,13 +4,13 @@ import type { Arena } from '../../sim/arenas';
 import type { CarId } from '../../sim/cars';
 import { arenaThumb } from '../gfx/arenaArt';
 import { flagSvg } from '../gfx/flags';
-import { bakeCar, loadCarImages } from '../gfx/bake';
+import { bakeCar, bakePart, loadCarImages } from '../gfx/bake';
 import { loadArenaImages } from '../gfx/themes';
 import type { Look } from '../shopCatalog';
 import { sound } from '../audio';
 
 type Child = Node | string | null | undefined | false;
-type Props = { class?: string; onclick?: () => void; disabled?: boolean; style?: string; [attr: `data-${string}` | `aria-${string}`]: string; role?: string; type?: string };
+type Props = { class?: string; onclick?: () => void; disabled?: boolean; style?: string; [attr: `data-${string}` | `aria-${string}`]: string; role?: string; type?: string; lang?: string };
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
@@ -48,6 +48,7 @@ const ICONS = {
   drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
   pause: '<path d="M8.5 6v12M15.5 6v12"/>',
   turn: '<rect x="2.5" y="8" width="19" height="10" rx="1.8"/><path d="M8 4.5a9 9 0 0 1 8 0M16.5 2v3h-3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 2.6 4.3 5.6 4.3 9s-1.1 6.4-4.3 9c-3.2-2.6-4.3-5.6-4.3-9S8.8 5.6 12 3z"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   cup: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3 1.2 5 4 5.5M17 6h3.5c0 3-1.2 5-4 5.5M12 15v5M8 20h8"/>',
   install: '<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
@@ -74,7 +75,7 @@ export function flag(code: string): HTMLElement {
 export const coins = (n: number) => h('span', { class: 'sum' }, icon('cash'), coinsText(n));
 
 export function iconButton(name: keyof typeof ICONS, label: string, onclick: () => void, cls = ''): HTMLButtonElement {
-  return h('button', { class: `btn icon ${cls}`, 'aria-label': label, 'data-k': label, onclick }, icon(name));
+  return h('button', { class: `btn icon ${cls}`, 'aria-label': label, 'data-k': name, onclick }, icon(name));
 }
 
 // Заменить содержимое, не теряя прокрутку и фокус: у таких элементов есть data-k.
@@ -102,7 +103,7 @@ const later = (c: HTMLCanvasElement, ready: () => Promise<void>, draw: () => HTM
 // Уже нарисованная появляется сразу: в магазине больше тридцати картинок, и по нажатию они не должны мигать.
 const drawn = new Map<string, HTMLCanvasElement>();
 export function carPic(id: CarId, look: Look, player = 0, flip = false, px = 320): HTMLCanvasElement {
-  const c = h('canvas', { class: flip ? 'flip' : '', 'aria-hidden': 'true' }), key = [id, look.color, look.paint, player, flip, px].join(), old = drawn.get(key);
+  const c = h('canvas', { class: flip ? 'flip' : '', 'aria-hidden': 'true' }), key = [id, look.color, look.paint, look.helmet, player, flip, px].join(), old = drawn.get(key);
   c.width = old?.width ?? 1; c.height = old?.height ?? 1;
   if (old) c.getContext('2d')!.drawImage(old, 0, 0);
   else later(c, loadCarImages, () => {
@@ -111,6 +112,14 @@ export function carPic(id: CarId, look: Look, player = 0, flip = false, px = 320
     drawn.set(key, pic);
     return pic;
   });
+  return c;
+}
+
+// Один шлем, без машинки: для карточек магазина.
+export function helmetPic(look: Look): HTMLCanvasElement {
+  const c = h('canvas', { 'aria-hidden': 'true' });
+  c.width = c.height = 1;
+  later(c, loadCarImages, () => bakePart('zhuk', 'head', { player: 0, look }));
   return c;
 }
 

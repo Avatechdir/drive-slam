@@ -2,6 +2,7 @@
 import { account, coinsText } from './account';
 import { openShop } from './shop-ui';
 import { icon } from './ui/dom';
+import { T } from '../i18n';
 
 let root: HTMLDivElement | null = null;
 
@@ -33,29 +34,29 @@ export function openAccount() {
 
 function render(tab: 'in' | 'up') {
   if (!root) return;
-  const s = account.state;
-  const stats = `<div class="stats"><span>Деньги</span><b>${coinsText(s.coins)}</b><span>Сыграно матчей</span><b>${s.played}</b><span>Побед над ботами</span><b>${s.wonVsBot}</b><span>Пройдено гонщиков</span><b>${s.ladder} из 10</b></div>`;
+  const s = account.state, a = T.account;
+  const stats = `<div class="stats"><span>${a.money}</span><b>${coinsText(s.coins)}</b><span>${a.played}</span><b>${s.played}</b><span>${a.wins}</span><b>${s.wonVsBot}</b><span>${a.racers}</span><b>${T.of(s.ladder, 10)}</b></div>`;
   const box = document.createElement('div');
   box.className = 'box';
   if (s.username !== null) {
     // Вошедший игрок: кто он, его кошелёк и что делать дальше — играть или в магазин; выйти — мелко внизу.
-    box.innerHTML = `<button class="x" aria-label="Закрыть"></button><h2></h2>${stats}
-      <button class="btn go play">Играть</button><button class="btn shopbtn">Магазин</button><button class="link out">Выйти из аккаунта</button>`;
+    box.innerHTML = `<button class="x" aria-label="${T.close}"></button><h2></h2>${stats}
+      <button class="btn go play">${a.play}</button><button class="btn shopbtn">${T.shop}</button><button class="link out">${a.out}</button>`;
     box.querySelector('h2')!.textContent = s.username;
     box.querySelector<HTMLButtonElement>('.play')!.onclick = closeAccount;
     box.querySelector<HTMLButtonElement>('.shopbtn')!.onclick = () => openShop();
     box.querySelector<HTMLButtonElement>('.out')!.onclick = async () => { await account.signOut(); render('in'); };
   } else {
     const up = tab === 'up';
-    box.innerHTML = `<button class="x" aria-label="Закрыть"></button><h2>Вы играете гостем</h2><div>${stats}
-      <p>Деньги гостя хранятся только на этом устройстве. ${up ? 'После регистрации они перейдут в аккаунт.' : 'Войдите, чтобы играть со своим кошельком на любом устройстве.'}</p></div>
-      <div><div class="tabs"><button data-t="in" class="${up ? '' : 'on'}">Вход</button><button data-t="up" class="${up ? 'on' : ''}">Регистрация</button></div>
+    box.innerHTML = `<button class="x" aria-label="${T.close}"></button><h2>${a.asGuest}</h2><div>${stats}
+      <p>${a.local} ${up ? a.willMove : a.signIn}</p></div>
+      <div><div class="tabs"><button data-t="in" class="${up ? '' : 'on'}">${a.tabIn}</button><button data-t="up" class="${up ? 'on' : ''}">${a.tabUp}</button></div>
       <form novalidate>
-        <label for="acc-name">Имя игрока</label>
+        <label for="acc-name">${a.name}</label>
         <input id="acc-name" name="username" autocomplete="username" maxlength="16" autocapitalize="off" spellcheck="false" required>
-        <label for="acc-pass">Пароль${up ? ' (не меньше 6 символов)' : ''}</label>
+        <label for="acc-pass">${up ? a.passNew : a.pass}</label>
         <input id="acc-pass" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required>
-        <button class="btn go" type="submit">${up ? 'Создать аккаунт' : 'Войти'}</button>
+        <button class="btn go" type="submit">${up ? a.create : a.enter}</button>
         <div class="err" role="alert"></div>
       </form></div>`;
     box.classList.add('two');
@@ -68,18 +69,18 @@ function render(tab: 'in' | 'up') {
       const btn = form.querySelector<HTMLButtonElement>('.go')!;
       const err = form.querySelector<HTMLDivElement>('.err')!;
       btn.disabled = true;
-      btn.textContent = up ? 'Создаём…' : 'Входим…';
+      btn.textContent = up ? a.creating : a.entering;
       err.textContent = '';
       const problem = up ? await account.signUp(name, pass) : await account.signIn(name, pass);
       if (problem) {
         err.textContent = problem;
         btn.disabled = false;
-        btn.textContent = up ? 'Создать аккаунт' : 'Войти';
+        btn.textContent = up ? a.create : a.enter;
       } else {
         // Вошли: окно закрывается, игрок в меню, короткое сообщение — кто он и что стало с прогрессом гостя.
         closeAccount();
         const st = account.state;
-        toast(`Вы вошли как ${st.username} · ${coinsText(st.coins)}` + (up && account.guestMoved ? '\nДеньги и покупки гостя перенесены в аккаунт' : ''));
+        toast(a.welcome(st.username!, coinsText(st.coins)) + (up && account.guestMoved ? `\n${a.moved}` : ''));
       }
     };
   }

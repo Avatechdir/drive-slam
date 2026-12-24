@@ -1,11 +1,12 @@
 // Экран матча: табло, кнопки управления, пауза, итоги. Сцена каждый кадр передаёт состояние,
 // элементы перерисовываются, только когда их часть состояния изменилась. Вид — ui.css, раздел 6.
-import { CARS, type CarId } from '../../sim/cars';
+import { type CarId } from '../../sim/cars';
 import { TEAM_LOOK } from '../shopCatalog';
 import { carPic, flag, h, icon, iconButton } from './dom';
 import { steps } from './night';
 import { soundRows } from './settings';
 import { coinsText } from '../../sim/money';
+import { T } from '../../i18n';
 
 export interface HudButton { label: string; small?: string; action: () => void; primary?: boolean }
 export interface Gain { label: string; sum?: number; swatch?: string } // sum меньше нуля — потеря
@@ -18,7 +19,7 @@ export interface HudState {
   under: string; // строка под табло: арена, связь
   count: string; // отсчёт по центру
   call: { team: number; title: string; note: string } | null; // чьё очко
-  cover: null | { kind: 'pause' | 'over' | 'turn'; title: string; gains: Gain[]; note: string; buttons: HudButton[]; say?: string; car?: CarId; night?: { spot: number; wins: number; next: 'next' | 'lost' | '' } };
+  cover: null | { kind: 'pause' | 'over' | 'turn'; title: string; gains: Gain[]; note: string; buttons: HudButton[]; say?: string; car?: CarId; carTitle?: string; carNote?: string; night?: { spot: number; wins: number; next: 'next' | 'lost' | '' } };
   pads: { player: number; dir: number; x: number; y: number; w: number; h: number; on: boolean }[];
 }
 
@@ -54,7 +55,7 @@ export class Hud {
       ? h('div', { class: `call ${s.call.team < 0 ? '' : `p${s.call.team + 1}`}`, role: 'status' }, h('b', {}, s.call.title), s.call.note) : null));
     const pads = s.cover ? [] : s.pads;
     this.part('pads', pads, () => h('div', {}, ...pads.map((p) => h('div', { class: `pad p${p.player + 1} ${p.on ? 'on' : ''}`, style: `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px` }, icon(p.dir < 0 ? 'left' : 'right')))));
-    this.part('pause', !!s.cover, () => (s.cover ? null : iconButton('pause', 'Пауза', this.onPause, 'pause')));
+    this.part('pause', !!s.cover, () => (s.cover ? null : iconButton('pause', T.match.pause, this.onPause, 'pause')));
     this.part('cover', s.cover && { ...s.cover, score: s.score, names: s.names, flags: s.flags }, () => (s.cover ? cover(s, s.cover) : null));
   }
 }
@@ -62,7 +63,7 @@ export class Hud {
 function bug(s: HudState, timer: boolean): HTMLElement {
   const team = (i: 0 | 1) => h('div', { class: `t p${i + 1}` }, s.flags?.[i] && flag(s.flags[i]), h('span', { class: 'nm' }, s.names[i]), h('span', { class: 'n' }, String(s.score[i])),
     h('span', { class: 'pips' }, ...Array.from({ length: s.goal }, (_, k) => h('i', { class: k < s.score[i] ? 'on' : '' }))));
-  const water = s.water === null ? 'Вода' : String(s.water);
+  const water = s.water === null ? T.match.water : String(s.water);
   return h('div', { class: 'bug', 'aria-label': `${s.names[0]} ${s.score[0]}, ${s.names[1]} ${s.score[1]}` }, team(0),
     h('div', { class: `mid ${s.water === null && timer ? 'wet' : ''}` }, timer && icon('drop'), timer ? water : ''), team(1));
 }
@@ -89,9 +90,9 @@ function cover(s: HudState, c: NonNullable<HudState['cover']>): HTMLElement {
     c.kind === 'over' && bug(s, false),
     c.kind === 'pause' && soundRows(),
     c.night && steps(c.night.spot, c.night.wins, c.night.next),
-    h('div', { class: 'haul' }, c.car && h('div', { class: 'won' }, carPic(c.car, TEAM_LOOK), h('b', {}, `Открыта: ${CARS[c.car].name}`)), (c.gains.length > 0 || !!c.note) && h('div', { class: 'gain', role: 'status' },
+    h('div', { class: 'haul' }, c.car && h('div', { class: 'won' }, carPic(c.car, TEAM_LOOK), h('b', {}, c.carTitle), h('span', {}, c.carNote)), (c.gains.length > 0 || !!c.note) && h('div', { class: 'gain', role: 'status' },
       ...c.gains.flatMap((g) => [h('span', {}, g.label), h('b', { class: g.sum! < 0 ? 'bad' : '' }, g.sum === undefined ? !!g.swatch && h('i', { class: 'sw', style: `background:${g.swatch}` }) : h('span', { class: 'sum' }, icon('cash'), ticking(g.label, g.sum)))]),
       !!c.note && h('p', {}, c.note))),
-    c.say && h('p', { class: 'say' }, `«${c.say}»`),
+    c.say && h('p', { class: 'say' }, T.quote(c.say)),
     h('div', { class: 'btns' }, ...c.buttons.map((b) => h('button', { class: `btn ${b.primary ? 'go' : ''}`, onclick: b.action }, h('span', {}, b.label, b.small && h('small', {}, b.small))))));
 }

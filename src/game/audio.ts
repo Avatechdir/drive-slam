@@ -247,16 +247,16 @@ class Sound {
   // ---------- Музыка ----------
   // В меню — спокойная записанная петля (public/sfx/menu-music.mp3), в бою музыки нет.
 
+  setMusic(mode: MusicMode) {
+    if (mode === this.musicMode) return;
+    this.musicMode = mode;
+    this.startMusic();
+  }
+
   // Пробная сборка: варианты музыки меню, чтобы послушать и выбрать.
   musicPick = 0;
   nextMusic() {
     this.musicPick = (this.musicPick + 1) % MUSIC.length;
-    this.startMusic();
-  }
-
-  setMusic(mode: MusicMode) {
-    if (mode === this.musicMode) return;
-    this.musicMode = mode;
     this.startMusic();
   }
 
@@ -299,12 +299,14 @@ class Sound {
   }
 }
 
-export const MUSIC = [
-  { key: 'menu-music-a', name: 'Вечер' }, { key: 'menu-music-b', name: 'Гараж' },
-  { key: 'menu-music-c', name: 'Глубина' }, { key: 'menu-music', name: 'Прежняя' },
-];
 export const sound = new Sound();
 if (import.meta.env.DEV) (window as unknown as { sound: Sound }).sound = sound; // для проверки из консоли
 
 // Будим звук на первом касании, клике или клавише (и на каждом следующем — если система его усыпила).
 for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => sound.unlock(), { passive: true });
+
+// Пробная сборка: варианты музыки меню (названия на трёх языках).
+export const MUSIC = [
+  { key: 'menu-music-a', name: { ru: 'Вечер', en: 'Evening', es: 'Tarde' } }, { key: 'menu-music-b', name: { ru: 'Гараж', en: 'Garage', es: 'Garaje' } },
+  { key: 'menu-music-c', name: { ru: 'Глубина', en: 'Deep', es: 'Fondo' } }, { key: 'menu-music', name: { ru: 'Прежняя', en: 'Original', es: 'Original' } },
+];

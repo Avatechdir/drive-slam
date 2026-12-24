@@ -11,24 +11,27 @@ import { TEAM_PAINT } from './gfx/bake';
 import { Stamps } from './gfx/stamps';
 import { CARS } from '../sim/cars';
 import { density, px, safeInsets, viewSize } from './gfx/hidpi';
-import { colorById, PAINTS, TEAM_LOOK, type Look } from './shopCatalog';
+import { colorById, TEAM_LOOK, type Look } from './shopCatalog';
 import { emitMatchEnd } from './ladder';
-import { AFTER_FINAL, loseLine } from '../sim/career';
+import { loseLine } from '../sim/career';
+import { CAR_SHOP, HELMETS } from '../sim/economy';
 import { RACERS, racerById, type Racer } from '../sim/racers';
 import type { CarId } from '../sim/cars';
-import { UNDER_LINES, UNDER_ROUNDS, UNDER_SPOTS, UNDER_WATER, underBank, underRacer } from '../sim/underground';
+import { UNDER_ROUNDS, UNDER_SPOTS, UNDER_WATER, underBank, underRacer } from '../sim/underground';
 import { sound } from './audio';
 import { Hud, type Gain, type HudButton, type HudState } from './ui/hud';
 import { account, coinsText, type MatchResult, type UnderResult } from './account';
 import { toast } from './account-ui';
-
-const TEAM_NAME = ['Красный', 'Синий'];
-const paintName = (id: string) => PAINTS.find((p) => p.id === id)?.name ?? id;
+import { arenaName, itemName, placeName, T } from '../i18n';
 
 interface Btn { player: number; dir: number; x: number; y: number; w: number; h: number }
 
 // С чем запускается матч: из меню или повтором.
 export interface MatchStart { mode: Mode; level?: BotLevel; arena?: string | null; cars?: [CarId, CarId]; looks?: [Look, Look]; racer?: string; under?: { spot: number; duel: number } }
+
+// Заслуженные скины и шлемы — одной строкой: в финале тура их бывает четыре сразу.
+const earned = (ids: string[]): Gain[] => ids.length > 1 ? [{ label: T.match.newMany(ids.map(itemName).join(', ')) }]
+  : ids.map((id) => ({ label: (HELMETS.some((x) => x.id === id) ? T.match.newHelmet : T.match.newSkin)(itemName(id)) }));
 
 type P = { x: number; y: number };
 const lerpAngle = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -159,41 +162,55 @@ export class GameScene extends Phaser.Scene {
   private taken: number | null = null; // забранный банк подполья
   private result: MatchResult | null = null;
   private duel: UnderResult | null = null; // итог ночной дуэли
-  private deciding = false; // решение о банке отправлено
+  private deciding = false; // решение о банке или покупке отправлено
+  private bought = false; // машинка этапа куплена в итогах
 
   private recordMatch() {
     const m = this.match;
     if (m.phase !== 'matchover' || this.matchRecorded) return;
     this.matchRecorded = true;
     this.recorded = false;
+    this.bought = false;
     if (this.under) {
-      void account.underResult(m.score[0], m.score[1]).then((d) => {
+      void account.underResult(m.score[0], m.score[1], undefined, m.hits[0], m.hitsAbove[0], m.waters[0]).then((d) => {
         this.duel = d;
         this.recorded = true;
       });
       return;
     }
     const racer = this.racer ? RACERS.indexOf(this.racer) : null;
-    void account.recordMatch(this.racer ? 'ladder' : this.mode, this.level, m.arena.name, m.score[0], m.score[1], racer).then((r) => {
+    void account.recordMatch(this.racer ? 'ladder' : this.mode, this.level, m.arena.name, m.score[0], m.score[1], racer, undefined, m.hits[0], m.hitsAbove[0], m.waters[0]).then((r) => {
       this.result = r;
       this.recorded = true;
+    });
+  }
+
+  // Покупка машинки прямо из итогов этапа: покупаем и сразу садимся в неё.
+  private buyCar(car: CarId) {
+    if (this.deciding) return;
+    this.deciding = true;
+    const s = account.state;
+    void account.buy(car).then(async (err) => {
+      this.bought = !err;
+      const problem = err ?? (await account.equip(car, s.color, s.paint));
+      this.deciding = false;
+      if (problem) toast(problem);
     });
   }
 
   // Строки о монетах в итогах матча.
   private gains(): { gains: Gain[]; note: string } {
     const r = this.result, gains: Gain[] = [];
-    if (!this.recorded) return { gains, note: 'Считаем деньги…' };
-    if (!r) return { gains, note: 'Нет связи: деньги не начислены' };
+    if (!this.recorded) return { gains, note: T.match.counting };
+    if (!r) return { gains, note: T.match.offline };
     if (r.trophy && this.racer) {
-      gains.push({ label: 'Приз этапа', sum: r.prize });
-      gains.push({ label: `Новый цвет «${colorById(r.trophy)?.name}»`, swatch: colorById(r.trophy)?.hex });
-      if (r.carRefund) gains.push({ label: 'Машинка этапа уже ваша, вернули её цену', sum: r.carRefund });
+      gains.push({ label: T.match.prize, sum: r.prize });
+      gains.push({ label: T.match.newColor(itemName(r.trophy)), swatch: colorById(r.trophy)?.hex });
     }
-    for (const id of r.skins) gains.push({ label: `Новый скин «${paintName(id)}»` });
+    gains.push(...earned(r.skins));
     const opened = r.trophy && this.racer && UNDER_SPOTS.find((x) => x.unlockAfter === RACERS.indexOf(this.racer!) + 1);
-    if (opened) gains.push({ label: `Открыто подполье: ${opened.name}, ${opened.country}` });
-    gains.push({ label: `За матч${r.bonus ? ', первый матч дня ×2' : ''}`, sum: r.coins - r.prize - r.carRefund });
+    if (opened) gains.push({ label: T.match.opened(placeName(opened)) });
+    gains.push({ label: r.bonus ? T.match.payDouble : T.match.pay, sum: r.coins - r.prize });
     return { gains, note: '' };
   }
 
@@ -436,15 +453,15 @@ export class GameScene extends Phaser.Scene {
     let call: HudState['call'] = null;
     if ((m.phase === 'slowmo' || m.phase === 'fade') && m.result) {
       const lost = m.result.loser;
-      call = lost === -1 ? { team: -1, title: 'Ничья', note: 'шлем о шлем' } : { team: 1 - lost, title: `${TEAM_NAME[1 - lost]} берёт очко`, note: resultReason(m.result.reason) };
+      call = lost === -1 ? { team: -1, title: T.match.draw, note: T.match.helmets } : { team: 1 - lost, title: T.match.point(T.teams[1 - lost]), note: resultReason(m.result.reason) };
     }
     this.hud.set({
       score: [m.score[0], m.score[1]], goal: m.scoreToWin,
-      names: bot ? [account.state.username ?? 'Вы', this.racer?.name ?? 'Бот'] : [TEAM_NAME[0], TEAM_NAME[1]],
+      names: bot ? [account.state.username ?? T.you, this.racer?.name ?? T.bot] : [T.teams[0], T.teams[1]],
       flags: [null, this.racer?.flag ?? null],
       water: waterIn > 0 ? waterIn : null,
-      under: m.phase !== 'countdown' ? '' : this.under ? `Дуэль ${this.under.duel + 1} из ${UNDER_WATER.length} · на кону ${coinsText(underBank(UNDER_SPOTS[this.under.spot].stake, this.under.duel + 1))}` : m.arena.name,
-      count: m.phase === 'countdown' ? String(Math.max(1, Math.ceil(((RULES.countdown - m.phaseTime) / RULES.countdown) * 3))) : m.phase === 'play' && m.phaseTime < 0.5 ? 'Поехали!' : '',
+      under: m.phase !== 'countdown' ? '' : this.under ? T.under.atStake(this.under.duel + 1, UNDER_WATER.length, coinsText(underBank(UNDER_SPOTS[this.under.spot].stake, this.under.duel + 1))) : arenaName(m.arena.name),
+      count: m.phase === 'countdown' ? String(Math.max(1, Math.ceil(((RULES.countdown - m.phaseTime) / RULES.countdown) * 3))) : m.phase === 'play' && m.phaseTime < 0.5 ? T.match.go : '',
       call, cover: this.cover(portrait),
       pads: this.touchSeen ? this.buttons.map((b) => ({ ...b, on: this.pressed.has(b) })) : [],
     });
@@ -454,7 +471,7 @@ export class GameScene extends Phaser.Scene {
       m.cars.forEach((c, i) => {
         const v = c.body.getLinearVelocity();
         const ww = c.wheels.map((w) => ((w.getAngularVelocity() * 180) / Math.PI).toFixed(0)).join('/');
-        lines.push(`${TEAM_NAME[i].padEnd(7)} кнопка ${String(m.inputs[i]).padStart(2)}  ${c.grounded ? 'на земле' : 'в воздухе'}  ` +
+        lines.push(`${['Красный', 'Синий'][i].padEnd(7)} кнопка ${String(m.inputs[i]).padStart(2)}  ${c.grounded ? 'на земле' : 'в воздухе'}  ` +
           `скорость ${v.length().toFixed(1)} м/с  наклон ${((c.tilt() * 180) / Math.PI).toFixed(0)}°  ` +
           `кузов ${((c.body.getAngularVelocity() * 180) / Math.PI).toFixed(0)}°/с  колёса ${ww}°/с`);
       });
@@ -466,11 +483,11 @@ export class GameScene extends Phaser.Scene {
   private nightCover({ spot, duel }: { spot: number; duel: number }): HudState['cover'] {
     const place = UNDER_SPOTS[spot], d = this.duel, won = this.match.score[0] > this.match.score[1];
     const steps = (wins: number, next: 'next' | 'lost' | '') => ({ spot, wins, next });
-    const base = { kind: 'over' as const, title: won ? 'Победа' : 'Поражение', gains: [] as Gain[], note: '', buttons: [] as HudButton[] };
-    const map: HudButton = { label: 'Карта', action: () => this.scene.start('menu') };
-    if (!this.recorded) return { ...base, note: 'Считаем деньги…', night: steps(duel, '') };
-    if (!d) return { ...base, note: `Нет связи: дуэль не засчитана, ${duel ? 'банк сгорел' : 'ставка сгорела'}`, buttons: [{ ...map, primary: true }] };
-    const gains: Gain[] = d.skins.map((id) => ({ label: `Новый скин «${paintName(id)}»` }));
+    const base = { kind: 'over' as const, title: won ? T.match.win : T.match.lose, gains: [] as Gain[], note: '', buttons: [] as HudButton[] };
+    const map: HudButton = { label: T.map, action: () => this.scene.start('menu') };
+    if (!this.recorded) return { ...base, note: T.match.counting, night: steps(duel, '') };
+    if (!d) return { ...base, note: duel ? T.under.lostLinkBank : T.under.lostLinkStake, buttons: [{ ...map, primary: true }] };
+    const gains: Gain[] = earned(d.skins);
     // Следующая дуэль начинается только после ответа о банке или ставке.
     const go = (ask: () => Promise<string | null>, next: number) => () => {
       if (this.deciding) return;
@@ -483,49 +500,53 @@ export class GameScene extends Phaser.Scene {
       });
     };
     if (!won) {
-      gains.unshift({ label: duel ? 'Банк сгорел' : 'Ставка сгорела', sum: -underBank(place.stake, duel) });
+      gains.unshift({ label: duel ? T.under.burnedBank : T.under.burnedStake, sum: -underBank(place.stake, duel) });
       const again = !account.underBlock(spot);
-      return { ...base, gains, night: steps(duel, 'lost'), say: account.state.coins < UNDER_SPOTS[0].stake ? UNDER_LINES.broke : this.racer!.lose,
-        buttons: again ? [map, { label: `Поставить ${coinsText(place.stake)}`, action: go(() => account.underEnter(spot), 0), primary: true }] : [{ ...map, primary: true }] };
+      return { ...base, gains, night: steps(duel, 'lost'), say: account.state.coins < UNDER_SPOTS[0].stake ? T.underLines.broke : T.nights[spot].rivals[duel].lose,
+        buttons: again ? [map, { label: T.under.bet(coinsText(place.stake)), action: go(() => account.underEnter(spot), 0), primary: true }] : [{ ...map, primary: true }] };
     }
-    if (d.paid) return { ...base, title: 'Банк сорван', gains: [{ label: 'В кошелёк', sum: d.paid }, ...gains], night: steps(d.wins || duel + 1, ''), say: UNDER_LINES.jackpot, buttons: [{ ...map, primary: true }] };
-    if (this.taken !== null) return { ...base, gains: [{ label: 'В кошелёк', sum: this.taken }], night: steps(d.wins, ''), say: UNDER_LINES.taken, buttons: [{ ...map, primary: true }] };
+    if (d.paid) return { ...base, title: T.under.jackpot, gains: [{ label: T.under.wallet, sum: d.paid }, ...gains], night: steps(d.wins || duel + 1, ''), say: T.underLines.jackpot, buttons: [{ ...map, primary: true }] };
+    if (this.taken !== null) return { ...base, gains: [{ label: T.under.wallet, sum: this.taken }], night: steps(d.wins, ''), say: T.underLines.taken, buttons: [{ ...map, primary: true }] };
     const take = () => {
       if (this.deciding) return;
       this.deciding = true;
       void account.underTake().then((sum) => {
         this.deciding = false;
         if (sum) this.taken = sum;
-        else toast('Не получилось: нет связи с сервером. Банк подождёт на карте');
+        else toast(T.under.takeFailed);
       });
     };
-    return { ...base, gains, night: steps(d.wins, 'next'), say: UNDER_LINES.bank[d.wins - 1],
-      buttons: [{ label: 'Рискнуть', small: `${coinsText(d.bank * 2)} или ничего`, action: go(() => account.underNext(), d.wins) }, { label: `Забрать ${coinsText(d.bank)}`, action: take, primary: true }] };
+    return { ...base, gains, night: steps(d.wins, 'next'), say: T.underLines.bank[d.wins - 1],
+      buttons: [{ label: T.under.risk, small: T.under.orNothing(coinsText(d.bank * 2)), action: go(() => account.underNext(), d.wins) }, { label: T.under.take(coinsText(d.bank)), action: take, primary: true }] };
   }
 
   // Что закрывает поле: просьба повернуть телефон, пауза или итоги.
   private cover(portrait: boolean): HudState['cover'] {
-    const m = this.match, menu = () => this.scene.start('menu'), back = this.racer ? 'Карта' : 'В меню';
-    if (portrait) return { kind: 'turn', title: 'Поверните телефон', gains: [], note: '', buttons: [] };
+    const m = this.match, menu = () => this.scene.start('menu'), back = this.racer ? T.map : T.menu;
+    if (portrait) return { kind: 'turn', title: T.match.turn, gains: [], note: '', buttons: [] };
     if (this.paused) {
       const u = this.under, bank = u && underBank(UNDER_SPOTS[u.spot].stake, u.duel);
-      return { kind: 'pause', title: 'Пауза', gains: [], note: u && m.phase !== 'matchover' ? `Выйдете — ${u.duel ? 'банк' : 'ставка'} ${coinsText(bank!)} сгорит` : '', buttons: [
-        { label: back, action: menu }, { label: 'Продолжить', action: () => (this.paused = false), primary: true }] };
+      return { kind: 'pause', title: T.match.pause, gains: [], note: u && m.phase !== 'matchover' ? (u.duel ? T.under.quitBank : T.under.quitStake)(coinsText(bank!)) : '', buttons: [
+        { label: back, action: menu }, { label: T.match.resume, action: () => (this.paused = false), primary: true }] };
     }
     if (m.phase !== 'matchover') return null;
     if (this.under) return this.nightCover(this.under);
     const w = m.score[0] > m.score[1] ? 0 : 1, r = this.result;
-    const title = this.mode === 'bot' ? (w === 0 ? 'Победа' : 'Поражение') : `${TEAM_NAME[w]} победил`;
+    // Победа открыла покупку машинки: цена, чего не хватает или «уже ваша» после покупки здесь же.
+    const car = r?.car && (!account.state.owned.includes(r.car) || this.bought) ? (r.car as CarId) : undefined;
+    const price = car ? CAR_SHOP[car].price : 0, less = price - account.state.coins;
+    const carNote = !car ? undefined : this.bought ? T.store.bought : less > 0 ? `${coinsText(price)}. ${T.store.short(coinsText(less))}` : coinsText(price);
+    const title = this.mode === 'bot' ? (w === 0 ? T.match.win : T.match.lose) : T.match.won(T.teams[w]);
     let buttons: HudButton[] = [];
     if (m.phaseTime > 0.6) {
       const again = () => this.restart();
-      buttons = r?.trophy ? [{ label: 'Ещё раз', action: again }, { label: 'Дальше по карте', action: menu, primary: true }]
-        : [{ label: back, action: menu }, { label: 'Ещё раз', action: again, primary: true }];
+      buttons = r?.trophy ? [car && !this.bought && less <= 0 ? { label: T.store.buy(coinsText(price)), action: () => this.buyCar(car) } : { label: T.again, action: again }, { label: T.match.onMap, action: menu, primary: true }]
+        : [{ label: back, action: menu }, { label: T.again, action: again, primary: true }];
     }
     // Механик говорит после первой победы на этапе и после любого поражения.
     const i = this.racer ? RACERS.indexOf(this.racer) : -1;
-    const say = i < 0 ? undefined : w === 1 ? loseLine(i, this.lostRounds) : !r?.trophy ? undefined : i === RACERS.length - 1 ? `${RACERS[i].win} ${AFTER_FINAL}` : RACERS[i].win;
-    return { kind: 'over', title, ...this.gains(), buttons, say, car: (r?.car as CarId | null) ?? undefined };
+    const say = i < 0 ? undefined : w === 1 ? loseLine(i, this.lostRounds) : !r?.trophy ? undefined : i === RACERS.length - 1 ? `${T.stages[i].win} ${T.afterFinal}` : T.stages[i].win;
+    return { kind: 'over', title, ...this.gains(), buttons, say, car, carNote, carTitle: car && (this.bought ? CARS[car].name : T.match.newCar(CARS[car].name)) };
   }
 }
 
@@ -545,7 +566,7 @@ function lerpPart(a: PartState, b: PartState, t: number): PartState {
 }
 
 function resultReason(r: string): string {
-  return r === 'вода' ? 'шлем в воде' : r === 'за экраном' ? 'вылет за экран' : 'удар шлемом';
+  return r === 'вода' ? T.match.inWater : r === 'за экраном' ? T.match.out : T.match.hit;
 }
 
 // Отступы безопасной зоны iPhone (вырез, полоска «домой») из CSS env(), через скрытый #safe в index.html.

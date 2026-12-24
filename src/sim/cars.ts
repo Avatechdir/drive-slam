@@ -43,10 +43,11 @@ export const CARS: Record<CarId, CarSpec> = {
     suspHz: 8, suspDamping: 0.9, wheelTorqueK: 1.2, vehicleTorqueK: 1.7, livery: 'bolt',
   },
   bizon: {
-    // «Длинный ход подвески» — мягче пружины (5 Гц вместо 8) [на глаз].
+    // «Длинный ход подвески» — мягче пружины (6 Гц вместо 8). Titan — лучшая машинка: колёса сильнее (×1.15), вращение кузова прежнее.
+    // Равные боты, все арены: против Ranger 60%, Rookie 62%, Anvil 60%, Hopper 72% раундов [подобрано прогоном].
     id: 'bizon', name: 'Titan', bodyW: 3.3, bodyH: 0.75, bodyMass: 1.4, wheelR: 0.58, wheelX: [-1.05, 1.05], axleY: -0.6,
     wheelMass: [1.1, 1.4], headW: 0.7, headH: 0.62, headX: -0.12, headY: 0.8, neckY: 0.41,
-    suspHz: 5, suspDamping: 0.7, wheelTorqueK: 0.95, vehicleTorqueK: 0.9, livery: 'fire',
+    suspHz: 6, suspDamping: 0.7, wheelTorqueK: 1.15, vehicleTorqueK: 0.9, livery: 'fire',
   },
   blokha: {
     // «Мягкие пружины» — 6 Гц. Чтобы не кувыркалась от газа: база шире (1.8 вместо 1.6), колёса тяжелее —

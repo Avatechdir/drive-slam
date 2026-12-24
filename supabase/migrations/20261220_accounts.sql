@@ -317,7 +317,7 @@ revoke execute on function public.handle_new_user from public, anon, authenticat
 -- ——— Каталог Drive Slam: машинки (не продаются — их открывает карьера), цвета, скины, трофеи, заслуженные ———
 create table if not exists public.ds_items (
   id         text primary key,
-  kind       text not null check (kind in ('car', 'color', 'paint', 'trophy', 'earned')),
+  kind       text not null check (kind in ('car', 'color', 'paint', 'helmet', 'trophy', 'earned')),
   price      integer not null check (price >= 0),
   need_stage integer, -- скин продаётся, когда пройдено больше этапов тура
   need_under text     -- скин продаётся после первой победы в подполье: точка или 'any'
@@ -325,17 +325,24 @@ create table if not exists public.ds_items (
 alter table public.ds_items enable row level security;
 drop policy if exists "ds_items: читают все" on public.ds_items;
 create policy "ds_items: читают все" on public.ds_items for select to anon, authenticated using (true);
+-- Цены и этапы — docs/events.md «Рост сумм», docs/skins.md (и src/sim/economy.ts, src/game/shopCatalog.ts).
+-- need_stage — индекс этапа в RACERS: вещь продаётся, когда ladder > need_stage («после этапа need_stage + 1»).
 insert into public.ds_items (id, kind, price, need_stage, need_under) values
-  ('zhuk', 'car', 0, null, null), ('blokha', 'car', 300, null, null), ('utyug', 'car', 300, null, null), ('taksa', 'car', 500, null, null), ('bizon', 'car', 800, null, null),
-  ('green', 'color', 100, null, null), ('yellow', 'color', 100, null, null), ('orange', 'color', 100, null, null), ('purple', 'color', 100, null, null),
-  ('pink', 'color', 100, null, null), ('teal', 'color', 100, null, null), ('black', 'color', 100, null, null), ('white', 'color', 100, null, null),
-  ('stripes', 'paint', 150, null, null), ('check', 'paint', 200, null, null), ('bolt', 'paint', 300, null, null), ('fire', 'paint', 400, null, null),
-  ('retro', 'paint', 500, null, null), ('hex', 'paint', 600, null, null), ('splash', 'paint', 700, null, null), ('shards', 'paint', 900, null, null), ('champion', 'paint', 1200, null, null),
-  -- Скины стран (docs/skins.md)
-  ('wave', 'paint', 600, 0, null), ('lava', 'paint', 700, 1, null), ('toucan', 'paint', 700, 2, null), ('reef', 'paint', 800, 3, null), ('frost', 'paint', 900, 4, null),
-  ('deco', 'paint', 1000, 5, null), ('tulip', 'paint', 1000, 6, null), ('sweater', 'paint', 1200, 7, null), ('dunes', 'paint', 1400, 8, null), ('stadium', 'paint', 1800, 9, null),
-  ('lotus', 'paint', 1500, null, 'docks'), ('tile', 'paint', 1500, null, 'site'), ('graffiti', 'paint', 900, null, 'any'),
-  -- Заслуженные: не продаются, выдаёт сервер
+  ('zhuk', 'car', 0, null, null), ('blokha', 'car', 1000, 1, null), ('utyug', 'car', 5000, 3, null), ('taksa', 'car', 20000, 5, null), ('bizon', 'car', 90000, 7, null),
+  ('green', 'color', 50, null, null), ('yellow', 'color', 50, null, null), ('orange', 'color', 50, null, null), ('purple', 'color', 50, null, null),
+  ('pink', 'color', 100, 0, null), ('teal', 'color', 100, 0, null), ('black', 'color', 100, 0, null), ('white', 'color', 100, 0, null),
+  ('stripes', 'paint', 200, null, null), ('check', 'paint', 300, 1, null), ('bolt', 'paint', 400, 2, null), ('fire', 'paint', 600, 3, null),
+  ('retro', 'paint', 800, 4, null), ('hex', 'paint', 1000, 5, null), ('splash', 'paint', 1200, 6, null), ('shards', 'paint', 1600, 7, null), ('champion', 'paint', 3000, 9, null),
+  ('wave', 'paint', 250, 0, null), ('lava', 'paint', 350, 1, null), ('toucan', 'paint', 500, 2, null), ('reef', 'paint', 700, 3, null), ('frost', 'paint', 900, 4, null),
+  ('deco', 'paint', 1100, 5, null), ('tulip', 'paint', 1400, 6, null), ('sweater', 'paint', 1800, 7, null), ('dunes', 'paint', 2200, 8, null), ('stadium', 'paint', 4000, 9, null),
+  ('graffiti', 'paint', 400, null, 'any'), ('lotus', 'paint', 1200, null, 'docks'), ('tile', 'paint', 2000, null, 'site'),
+  -- Шлемы за деньги — после этапа; за удары — заслуженные.
+  ('mohawk', 'helmet', 200, 0, null), ('half', 'helmet', 400, 2, null), ('rays', 'helmet', 700, 4, null), ('feathers', 'helmet', 1200, 6, null), ('crown', 'helmet', 2000, 8, null),
+  ('target', 'earned', 0, null, null), ('crack', 'earned', 0, null, null), ('skull', 'earned', 0, null, null), ('falcon', 'earned', 0, null, null), ('globe', 'earned', 0, null, null),
+  -- Шлемы особой формы (oldtimer — шлем «Ретро»: id 'retro' занят скином машинки)
+  ('pioneer', 'earned', 0, null, null), ('cross', 'earned', 0, null, null), ('gladiator', 'earned', 0, null, null), ('shark', 'earned', 0, null, null),
+  ('astro', 'earned', 0, null, null), ('oldtimer', 'earned', 0, null, null),
+  -- Заслуженные скины
   ('debut', 'earned', 0, null, null), ('zero', 'earned', 0, null, null), ('veteran', 'earned', 0, null, null), ('oldschool', 'earned', 0, null, null), ('passport', 'earned', 0, null, null),
   ('pennant', 'earned', 0, null, null), ('predator', 'earned', 0, null, null), ('comet', 'earned', 0, null, null), ('aurora', 'earned', 0, null, null), ('neon', 'earned', 0, null, null), ('jackpot', 'earned', 0, null, null),
   ('t-mint', 'trophy', 0, null, null), ('t-caramel', 'trophy', 0, null, null), ('t-lavender', 'trophy', 0, null, null), ('t-bordeaux', 'trophy', 0, null, null),
@@ -344,33 +351,36 @@ insert into public.ds_items (id, kind, price, need_stage, need_under) values
 on conflict (id) do update set kind = excluded.kind, price = excluded.price, need_stage = excluded.need_stage, need_under = excluded.need_under;
 
 -- Карьера: 10 этапов (src/sim/racers.ts). Приз, цвет-трофей, машинка этапа, флаг соперника; уровень — для множителя награды.
-create or replace function public.ds_stage(i int, out level text, out prize int, out trophy text, out car text, out flag text)
+drop function if exists public.ds_stage(int);
+create or replace function public.ds_stage(i int, out level text, out prize int, out trophy text, out car text, out flag text, out per_round int)
 language sql immutable set search_path = '' as $$
   select case when i < 3 then 'easy' when i < 6 then 'medium' else 'hard' end,
-         100 + 50 * i,
+         (array[50, 200, 600, 1500, 3000, 5000, 7000, 9000, 12000, 20000])[i + 1],
          (array['t-mint', 't-caramel', 't-lavender', 't-bordeaux', 't-copper', 't-lime', 't-granite', 't-gold', 't-raspberry', 't-chrome'])[i + 1],
          (array[null, 'blokha', null, 'utyug', null, 'taksa', null, 'bizon', null, null])[i + 1],
-         (array['JP', 'IS', 'PA', 'AU', 'RU', 'FR', 'NL', 'NO', 'NA', 'FR'])[i + 1]
+         (array['JP', 'IS', 'PA', 'AU', 'RU', 'FR', 'NL', 'NO', 'NA', 'FR'])[i + 1],
+         (array[2, 4, 8, 20, 40, 60, 80, 100, 120, 150])[i + 1]
 $$;
 -- Машинки, положенные тому, кто прошёл p_ladder этапов.
 create or replace function public.ds_career_cars(p_ladder int) returns text[]
 language sql immutable set search_path = '' as $$
   select array(select c from unnest(array['blokha', 'utyug', 'taksa', 'bizon']) with ordinality as t(c, n) where p_ladder >= 2 * n)
 $$;
--- Подполье: 0 — порт (после этапа 2, ставка 50), 1 — доки (после 5, 100), 2 — стройка (после 8, 300).
+-- Подполье: 0 — порт (после этапа 2, ставка $20), 1 — доки (после 5, $200), 2 — стройка (после 8, $2 000).
 create or replace function public.ds_spot(i int, out after int, out stake int, out spot text, out flag text)
 language sql immutable set search_path = '' as $$
-  select (array[2, 5, 8])[i + 1], (array[50, 100, 300])[i + 1], (array['port', 'docks', 'site'])[i + 1], (array['BR', 'IN', 'TR'])[i + 1]
+  select (array[2, 5, 8])[i + 1], (array[20, 200, 2000])[i + 1], (array['port', 'docks', 'site'])[i + 1], (array['BR', 'IN', 'TR'])[i + 1]
 $$;
 
 -- ——— Кошелёк Drive Slam ———
 create table if not exists public.ds_progress (
   user_id        uuid primary key references auth.users on delete cascade,
-  coins          integer not null default 300 check (coins >= 0),
+  coins          integer not null default 20 check (coins >= 0), -- гонщик начинает с $20
   owned          text[]  not null default '{zhuk}',
   car            text    not null default 'zhuk',
   color          text,
   paint          text,
+  helmet         text, -- шлем отдельно от скина машинки (null — гладкий в цвет машинки)
   ladder         integer not null default 0,
   last_bonus_day date,
   guest_claimed  boolean not null default false,
@@ -382,12 +392,36 @@ create table if not exists public.ds_progress (
   under_total    integer not null default 0,
   under_jackpots integer not null default 0,
   under_won      text[]  not null default '{}',
+  -- Удары по шлему соперника (шлемы за удары): всего, сверху и этапы тура, где был удар
+  hits_total     integer not null default 0,
+  hits_above     integer not null default 0,
+  hit_stages     integer[] not null default '{}',
+  -- Счётчики особых шлемов: раунды, где соперника забрала вода; этапы, выигранные 5:0; машинка первой победы на этапе
+  -- (индекс = этап, null — пройден до счётчика); матч 5:0 одними ударами сверху; точки, где подряд сорван ночной банк ×8
+  water_total    integer not null default 0,
+  sweep_stages   integer[] not null default '{}',
+  stage_cars     text[] not null default '{}',
+  sky_five       boolean not null default false,
+  night_run      text[] not null default '{}',
   -- Сетевая игра
   rating         integer not null default 1000,
   online_played  integer not null default 0,
   online_wins    integer not null default 0,
   updated_at     timestamptz not null default now()
 );
+-- Колонки, появившиеся после первой версии таблицы (повторный запуск скрипта их добавит).
+alter table public.ds_progress add column if not exists helmet text;
+alter table public.ds_progress add column if not exists hits_total integer not null default 0;
+alter table public.ds_progress add column if not exists hits_above integer not null default 0;
+alter table public.ds_progress add column if not exists hit_stages integer[] not null default '{}';
+alter table public.ds_progress add column if not exists water_total integer not null default 0;
+alter table public.ds_progress add column if not exists sweep_stages integer[] not null default '{}';
+alter table public.ds_progress add column if not exists stage_cars text[] not null default '{}';
+alter table public.ds_progress add column if not exists sky_five boolean not null default false;
+alter table public.ds_progress add column if not exists night_run text[] not null default '{}';
+alter table public.ds_progress alter column coins set default 20;
+alter table public.ds_items drop constraint if exists ds_items_kind_check;
+alter table public.ds_items add constraint ds_items_kind_check check (kind in ('car', 'color', 'paint', 'helmet', 'trophy', 'earned'));
 alter table public.ds_progress enable row level security;
 drop policy if exists "ds_progress: свой" on public.ds_progress;
 create policy "ds_progress: свой" on public.ds_progress for select to authenticated using (user_id = (select auth.uid()));
@@ -411,10 +445,13 @@ begin
   select * into d from public.ds_progress where user_id = uid for update;
   if found then return d; end if;
   select * into p from public.progress where user_id = uid;
+  -- Перенос в экономику Drive Slam (docs/events.md «Перенос прежних игроков»), один раз — при создании строки:
+  -- деньги и незакрытый банк старой серии ×5; кто не сыграл ни одного матча и ничего не купил — $20;
+  -- машинки за пройденные этапы бесплатно, купленное остаётся.
   insert into public.ds_progress (user_id, coins, owned, car, color, paint, ladder, guest_claimed, rating, online_played, online_wins)
     values (uid,
-      coalesce(p.coins, 300) + (select coalesce(sum(i.price), 0) from public.ds_items i
-        where i.id = any(public.ds_career_cars(coalesce(p.ladder, 0))) and i.id = any(coalesce(p.owned, '{zhuk}'))),
+      case when p.user_id is null or (p.ladder = 0 and cardinality(p.owned) <= 1 and not exists (select 1 from public.matches m where m.user_id = uid)) then 20
+        else least((p.coins + case when p.streak_wins > 0 then p.streak_sum * (1 << (p.streak_wins - 1)) else 0 end) * 5, 1000000000) end,
       coalesce(p.owned, '{zhuk}') || array(select c from unnest(public.ds_career_cars(coalesce(p.ladder, 0))) c where not (c = any(coalesce(p.owned, '{zhuk}')))),
       coalesce(p.car, 'zhuk'), p.color, p.paint, coalesce(p.ladder, 0), coalesce(p.guest_claimed, false),
       coalesce(p.rating, 1000), coalesce(p.online_played, 0), coalesce(p.online_wins, 0)) -- рейтинг сетевой игры до разделения шёл в progress
@@ -442,14 +479,33 @@ begin
   if (select count(distinct flag) from public.matches where user_id = uid and game = 'drive-slam' and won and flag is not null) >= 10 then add := array_append(add, 'passport'); end if;
   if pr.under_total >= 10 then add := array_append(add, 'neon'); end if;
   if pr.under_jackpots >= 5 then add := array_append(add, 'jackpot'); end if;
+  -- Шлемы за удары: Мишень 25, Трещина 100, Череп 300, Сокол 50 сверху, Глобус — удар на каждом из 10 этапов.
+  if pr.hits_total >= 25 then add := array_append(add, 'target'); end if;
+  if pr.hits_total >= 100 then add := array_append(add, 'crack'); end if;
+  if pr.hits_total >= 300 then add := array_append(add, 'skull'); end if;
+  if pr.hits_above >= 50 then add := array_append(add, 'falcon'); end if;
+  if cardinality(pr.hit_stages) >= 10 then add := array_append(add, 'globe'); end if;
+  -- Особая форма: Пионер — весь тур на Rookie; Мотокросс — 5:0 одними ударами сверху; Гладиатор — банк ×8 в порту, доках и на стройке подряд;
+  -- Акула — 25 раз соперника забрала вода; Астронавт — 5:0 на каждом этапе; Ретро — 250 побед.
+  if cardinality(pr.stage_cars) >= 10 and (select bool_and(c is not distinct from 'zhuk') from unnest(pr.stage_cars[1:10]) c) then add := array_append(add, 'pioneer'); end if;
+  if pr.sky_five then add := array_append(add, 'cross'); end if;
+  if cardinality(pr.night_run) >= 3 then add := array_append(add, 'gladiator'); end if;
+  if pr.water_total >= 25 then add := array_append(add, 'shark'); end if;
+  if cardinality(pr.sweep_stages) >= 10 then add := array_append(add, 'astro'); end if;
+  if (select count(*) from public.matches where user_id = uid and game = 'drive-slam' and won) + pr.online_wins >= 250 then add := array_append(add, 'oldtimer'); end if;
   return o || array(select x from unnest(add) x where not (x = any(o)));
 end $$;
 
--- ——— Итог матча тура или игры вдвоём ———
--- Раунд +10, победа +50; Лёгкий ×0,5, Средний ×1, Сложный ×1,5; первый матч дня с наградой ×2; вдвоём +30.
--- Чаще раза в 20 секунд не награждается. Серии «всё или ничего» в туре нет: награда сразу в кошелёк.
--- Первая победа на очередном этапе: приз, цвет-трофей и машинка этапа (уже есть — её цена) и следующий этап.
-create or replace function public.ds_record_match(p_mode text, p_level text, p_arena text, p_my int, p_their int, p_racer int default null, p_car text default null)
+-- ——— Итог матча тура, быстрой игры или игры вдвоём ———
+-- Тур: за раунд — выплата этапа (ds_stage.per_round), победа — ещё пять выплат; быстрая игра: лёгкий $2, средний $10, сложный $30 за раунд;
+-- вдвоём $5 за матч. Первый матч дня с наградой ×2. Чаще раза в 20 секунд не награждается. Серии в туре нет.
+-- Первая победа на очередном этапе: приз, цвет-трофей, следующий этап и покупка машинки этапа (сама машинка не выдаётся).
+-- p_hits, p_above, p_water — удары по шлему соперника, из них сверху, и раунды, где его забрала вода: удары и вода вместе
+-- не больше выигранных раундов; вдвоём не считаются.
+drop function if exists public.ds_record_match(text, text, text, int, int, int, text);
+drop function if exists public.ds_record_match(text, text, text, int, int, int, text, int, int);
+create or replace function public.ds_record_match(p_mode text, p_level text, p_arena text, p_my int, p_their int, p_racer int default null, p_car text default null,
+  p_hits int default 0, p_above int default 0, p_water int default 0)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -457,15 +513,16 @@ declare
   pr public.ds_progress;
   won boolean;
   lvl text := p_level;
+  per int;
   reward numeric := 0;
   bonus boolean := false;
   credited integer := 0;
   prize integer := 0;
   trophy text;
-  car_won text;
-  car_refund integer := 0;
+  car_open text;
   was_owned text[];
   rflag text;
+  h int;
   r record;
 begin
   if uid is null then raise exception 'not signed in'; end if;
@@ -477,12 +534,15 @@ begin
     r := public.ds_stage(p_racer);
     lvl := r.level;
     rflag := r.flag;
+    per := r.per_round;
+  else
+    per := case lvl when 'easy' then 2 when 'hard' then 30 else 10 end;
   end if;
   won := case when p_mode = 'pvp' then null else p_my > p_their end;
   if p_mode = 'pvp' then
-    reward := 30;
+    reward := 5;
   else
-    reward := (p_my * 10 + case when won then 50 else 0 end) * case lvl when 'easy' then 0.5 when 'hard' then 1.5 else 1 end;
+    reward := per * (p_my + case when won then 5 else 0 end);
     if reward > 0 and pr.last_bonus_day is distinct from current_date then
       reward := reward * 2;
       bonus := true;
@@ -492,36 +552,39 @@ begin
     reward := 0;
     bonus := false;
   end if;
-  reward := round(reward);
   credited := reward::int;
   if p_mode = 'ladder' and won and p_racer = pr.ladder then
     prize := r.prize;
     trophy := r.trophy;
     credited := credited + prize;
     pr.ladder := pr.ladder + 1;
+    car_open := r.car;
+    pr.stage_cars[p_racer + 1] := case when p_car = any(pr.owned) then p_car end; -- машинка первой победы на этапе (Пионер)
     if not (trophy = any(pr.owned)) then pr.owned := array_append(pr.owned, trophy); end if;
-    if r.car is not null then
-      if r.car = any(pr.owned) then
-        select price into car_refund from public.ds_items where id = r.car;
-        credited := credited + coalesce(car_refund, 0);
-      else
-        car_won := r.car;
-        pr.owned := array_append(pr.owned, r.car);
-      end if;
-    end if;
+  end if;
+  h := case when p_mode = 'pvp' then 0 else greatest(0, least(coalesce(p_hits, 0), p_my)) end;
+  pr.hits_total := pr.hits_total + h;
+  pr.hits_above := pr.hits_above + greatest(0, least(coalesce(p_above, 0), h));
+  if h > 0 and p_mode = 'ladder' and not (p_racer = any(pr.hit_stages)) then pr.hit_stages := array_append(pr.hit_stages, p_racer); end if;
+  if p_mode <> 'pvp' then
+    pr.water_total := pr.water_total + greatest(0, least(coalesce(p_water, 0), p_my - h));
+    if p_mode = 'ladder' and p_my = 5 and p_their = 0 and not (p_racer = any(pr.sweep_stages)) then pr.sweep_stages := array_append(pr.sweep_stages, p_racer); end if;
+    if p_my = 5 and p_their = 0 and least(coalesce(p_above, 0), h) = 5 then pr.sky_five := true; end if;
   end if;
   insert into public.matches (user_id, game, mode, bot_level, arena, my_score, their_score, won, coins, racer, car, flag)
     values (uid, 'drive-slam', p_mode, case when p_mode <> 'pvp' then lvl end, p_arena, p_my, p_their, won, reward::int, p_racer,
       case when p_car = any(pr.owned) then p_car end, rflag);
   pr.owned := public.ds_earned(uid, pr);
-  update public.ds_progress set coins = coins + credited, owned = pr.owned, ladder = pr.ladder,
+  update public.ds_progress set coins = least(coins + credited, 1000000000), owned = pr.owned, ladder = pr.ladder,
+      hits_total = pr.hits_total, hits_above = pr.hits_above, hit_stages = pr.hit_stages,
+      water_total = pr.water_total, sweep_stages = pr.sweep_stages, stage_cars = pr.stage_cars, sky_five = pr.sky_five,
       last_bonus_day = case when bonus then current_date else last_bonus_day end, updated_at = now()
     where user_id = uid;
   return jsonb_build_object('coins', credited, 'reward', reward::int, 'bank', 0, 'wins', 0, 'burned', 0, 'prize', prize, 'trophy', trophy,
-    'car', car_won, 'carRefund', coalesce(car_refund, 0), 'skins', array(select x from unnest(pr.owned) x where not (x = any(was_owned))));
+    'car', car_open, 'carRefund', 0, 'skins', array(select x from unnest(pr.owned) x where not (x = any(was_owned))));
 end $$;
 
--- ——— Покупка: хватает денег, вещь продаётся этому игроку и ещё не куплена. Машинки не продаются ———
+-- ——— Покупка: хватает денег, вещь продаётся этому игроку (этап пройден) и ещё не куплена ———
 create or replace function public.ds_buy_item(p_item text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -531,7 +594,7 @@ declare
 begin
   if uid is null then raise exception 'not signed in'; end if;
   pr := public.ds_row(uid);
-  select price into cost from public.ds_items i where i.id = p_item and i.kind not in ('trophy', 'car', 'earned')
+  select price into cost from public.ds_items i where i.id = p_item and i.kind not in ('trophy', 'earned') -- машинки, скины, шлемы, цвета
     and (i.need_stage is null or pr.ladder > i.need_stage)
     and (i.need_under is null or (case when i.need_under = 'any' then cardinality(pr.under_won) > 0 else i.need_under = any(pr.under_won) end));
   if cost is null then raise exception 'not for sale'; end if;
@@ -540,25 +603,27 @@ begin
   if not found then raise exception 'not enough coins or already owned'; end if;
 end $$;
 
--- ——— Выбор машинки, цвета и раскраски из своего ———
-create or replace function public.ds_equip(p_car text, p_color text, p_paint text) returns void
+-- ——— Выбор машинки, цвета, раскраски и шлема из своего (null — цвет команды / родная раскраска / гладкий шлем) ———
+drop function if exists public.ds_equip(text, text, text);
+create or replace function public.ds_equip(p_car text, p_color text, p_paint text, p_helmet text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'not signed in'; end if;
   perform public.ds_row(uid);
-  update public.ds_progress set car = p_car, color = p_color, paint = p_paint, updated_at = now()
+  update public.ds_progress set car = p_car, color = p_color, paint = p_paint, helmet = p_helmet, updated_at = now()
     where user_id = uid and p_car = any(owned)
-      and (p_color is null or p_color = any(owned)) and (p_paint is null or p_paint = any(owned));
+      and (p_color is null or p_color = any(owned)) and (p_paint is null or p_paint = any(owned)) and (p_helmet is null or p_helmet = any(owned));
   if not found then raise exception 'not owned'; end if;
 end $$;
 
 -- ——— Перенос гостевого прогресса Drive Slam сразу после регистрации, один раз на аккаунт ———
--- Деньги гостя заменяют стартовую сумму (не больше 20 000); вещи — только существующие; этапы — не дальше 10,
--- машинки за пройденные этапы добавляются; машинки из списка гостя остаются (могли быть куплены до карьеры); счётчики подполья — гостя.
+-- Деньги гостя заменяют стартовую сумму (не больше 100 000); вещи — только существующие; этапы — не дальше 10;
+-- машинки — из списка гостя (прежним гостям их выдал перенос, новые покупают); счётчики подполья и ударов — гостя.
+drop function if exists public.ds_claim_guest(int, text[], text, text, text, jsonb, int, jsonb);
 create or replace function public.ds_claim_guest(p_coins int, p_owned text[], p_car text, p_color text, p_paint text, p_matches jsonb,
-  p_ladder int default 0, p_under jsonb default null)
+  p_ladder int default 0, p_under jsonb default null, p_hits jsonb default null, p_helmet text default null)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -569,19 +634,29 @@ begin
   if uid is null then raise exception 'not signed in'; end if;
   perform public.ds_row(uid);
   update public.ds_progress set
-      coins = least(greatest(coalesce(p_coins, 0), 0), 20000),
-      owned = array(select distinct unnest(owned || coalesce(p_owned, '{}') || public.ds_career_cars(lad)) intersect select id from public.ds_items),
+      coins = least(greatest(coalesce(p_coins, 0), 0), 100000),
+      owned = array(select distinct unnest(owned || coalesce(p_owned, '{}')) intersect select id from public.ds_items),
       ladder = lad,
       under_total = least(greatest(coalesce((p_under ->> 'total')::int, 0), 0), 10000),
       under_jackpots = least(greatest(coalesce((p_under ->> 'jackpots')::int, 0), 0), 1000),
       under_won = array(select x from jsonb_array_elements_text(coalesce(p_under -> 'won', '[]'::jsonb)) x where x in ('port', 'docks', 'site')),
+      hits_total = least(greatest(coalesce((p_hits ->> 'total')::int, 0), 0), 100000),
+      hits_above = least(greatest(coalesce((p_hits ->> 'above')::int, 0), 0), least(greatest(coalesce((p_hits ->> 'total')::int, 0), 0), 100000)),
+      hit_stages = array(select distinct x::int from jsonb_array_elements_text(coalesce(p_hits -> 'stages', '[]'::jsonb)) x where x ~ '^[0-9]$'),
+      water_total = least(greatest(coalesce((p_hits ->> 'water')::int, 0), 0), 100000),
+      sweep_stages = array(select distinct x::int from jsonb_array_elements_text(coalesce(p_hits -> 'sweeps', '[]'::jsonb)) x where x ~ '^[0-9]$'),
+      stage_cars = array(select case when x in ('zhuk', 'blokha', 'utyug', 'taksa', 'bizon') then x end
+        from jsonb_array_elements_text(coalesce(p_hits -> 'stageCars', '[]'::jsonb)) with ordinality t(x, n) where n <= lad order by n),
+      sky_five = coalesce((p_hits ->> 'sky')::boolean, false),
+      night_run = array(select distinct x from jsonb_array_elements_text(coalesce(p_hits -> 'night', '[]'::jsonb)) x where x in ('port', 'docks', 'site')),
       guest_claimed = true, updated_at = now()
     where user_id = uid and not guest_claimed;
   if not found then return; end if;
   update public.ds_progress set
       car = case when p_car = any(owned) then p_car else car end,
       color = case when p_color = any(owned) then p_color else null end,
-      paint = case when p_paint = any(owned) then p_paint else null end
+      paint = case when p_paint = any(owned) then p_paint else null end,
+      helmet = case when p_helmet = any(owned) then p_helmet else null end
     where user_id = uid;
   for m in select * from jsonb_array_elements(coalesce(p_matches, '[]'::jsonb)) limit 500 loop
     begin
@@ -609,10 +684,10 @@ begin
   pr := public.ds_row(uid);
   sp := public.ds_spot(p_spot);
   if pr.ladder < sp.after then raise exception 'spot locked'; end if;
-  if pr.under_spot is not null and pr.under_live then pr.under_spot := null; end if; -- брошенная дуэль: проигрыш, банк сгорел
+  if pr.under_spot is not null and pr.under_live then pr.under_spot := null; pr.night_run := '{}'; end if; -- брошенная дуэль: проигрыш, банк сгорел
   if pr.under_spot is not null then raise exception 'decide first'; end if;
   if pr.coins < sp.stake then raise exception 'not enough coins'; end if;
-  update public.ds_progress set coins = coins - sp.stake, under_spot = p_spot, under_wins = 0, under_live = true, updated_at = now() where user_id = uid;
+  update public.ds_progress set coins = coins - sp.stake, under_spot = p_spot, under_wins = 0, under_live = true, night_run = pr.night_run, updated_at = now() where user_id = uid;
   return jsonb_build_object('coins', pr.coins - sp.stake, 'stake', sp.stake);
 end $$;
 
@@ -629,7 +704,9 @@ begin
   return jsonb_build_object('duel', (select under_wins from public.ds_progress where user_id = uid));
 end $$;
 
-create or replace function public.ds_under_result(p_my int, p_their int) returns jsonb
+drop function if exists public.ds_under_result(int, int);
+drop function if exists public.ds_under_result(int, int, int, int);
+create or replace function public.ds_under_result(p_my int, p_their int, p_hits int default 0, p_above int default 0, p_water int default 0) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
@@ -648,6 +725,10 @@ begin
   insert into public.matches (user_id, game, mode, bot_level, arena, my_score, their_score, won, coins, racer, flag)
     values (uid, 'drive-slam', 'under', 'hard', null, p_my, p_their, won, 0, pr.under_spot * 3 + pr.under_wins, sp.flag);
   pr.under_live := false;
+  -- Удары по шлему: не больше выигранных раундов, сверху не больше ударов.
+  pr.hits_total := pr.hits_total + greatest(0, least(coalesce(p_hits, 0), p_my));
+  pr.hits_above := pr.hits_above + greatest(0, least(coalesce(p_above, 0), coalesce(p_hits, 0), p_my));
+  pr.water_total := pr.water_total + greatest(0, least(coalesce(p_water, 0), p_my - greatest(0, least(coalesce(p_hits, 0), p_my))));
   if won then
     pr.under_wins := pr.under_wins + 1;
     pr.under_total := pr.under_total + 1;
@@ -655,15 +736,18 @@ begin
     if pr.under_wins >= 3 then
       paid := sp.stake * 8;
       pr.under_jackpots := pr.under_jackpots + 1;
+      if not (sp.spot = any(pr.night_run)) then pr.night_run := array_append(pr.night_run, sp.spot); end if; -- Гладиатор
       pr.under_spot := null; pr.under_wins := 0;
     end if;
   else
     burned := sp.stake * (1 << pr.under_wins);
     pr.under_spot := null; pr.under_wins := 0;
+    pr.night_run := '{}'; -- проигрыш — ночная серия заново
   end if;
   pr.owned := public.ds_earned(uid, pr);
   update public.ds_progress set coins = coins + paid, under_spot = pr.under_spot, under_wins = pr.under_wins, under_live = false,
-      under_total = pr.under_total, under_jackpots = pr.under_jackpots, under_won = pr.under_won, owned = pr.owned, updated_at = now()
+      under_total = pr.under_total, under_jackpots = pr.under_jackpots, under_won = pr.under_won, owned = pr.owned,
+      hits_total = pr.hits_total, hits_above = pr.hits_above, water_total = pr.water_total, night_run = pr.night_run, updated_at = now()
     where user_id = uid;
   return jsonb_build_object('won', won, 'wins', pr.under_wins, 'paid', paid, 'burned', burned,
     'bank', case when pr.under_spot is null then 0 else sp.stake * (1 << pr.under_wins) end);
@@ -680,7 +764,7 @@ begin
   pr := public.ds_row(uid);
   if pr.under_spot is null or pr.under_live or pr.under_wins < 1 then return 0; end if;
   bank := (public.ds_spot(pr.under_spot)).stake * (1 << pr.under_wins);
-  update public.ds_progress set coins = coins + bank, under_spot = null, under_wins = 0, updated_at = now() where user_id = uid;
+  update public.ds_progress set coins = coins + bank, under_spot = null, under_wins = 0, night_run = '{}', updated_at = now() where user_id = uid; -- банк раньше ×8 — серия заново
   return bank;
 end $$;
 
@@ -740,7 +824,7 @@ language plpgsql security definer set search_path = '' as $$
 declare c int;
 begin
   perform private.online_check(concat_ws('|', 'stake', p_match, p_user, p_stake, p_ts), p_ts, p_sig);
-  if p_stake < 0 or p_stake > 1000 then raise exception 'bad stake'; end if;
+  if p_stake < 0 or p_stake > 10000 then raise exception 'bad stake'; end if; -- ставки по лигам до $10 000
   perform public.ds_row(p_user); -- сетевая игра — это Drive Slam: кошелёк ds_progress
   update public.ds_progress set coins = coins - p_stake, updated_at = now() where user_id = p_user and coins >= p_stake returning coins into c;
   if c is null then return -1; end if;

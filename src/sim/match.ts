@@ -12,6 +12,8 @@ export type Phase = 'countdown' | 'play' | 'slowmo' | 'fade' | 'matchover';
 export interface RoundResult {
   loser: number; // -1 = ничья
   reason: 'шлем' | 'вода' | 'за экраном' | 'шлем о шлем';
+  hit?: boolean; // «шлем»: шлема коснулась машинка соперника (удар), а не земля или качели (сам упал)
+  above?: boolean; // удар сверху: кузов победителя выше кузова проигравшего на 1.5 м и больше
 }
 // События для эффектов: отрисовка забирает их каждый кадр.
 export type MatchEvent =
@@ -55,7 +57,11 @@ export class Match {
   // Подполье играет до 3 раундов и с ранней водой (src/sim/underground.ts); в остальных режимах — правила по умолчанию.
   scoreToWin = RULES.scoreToWin;
   waterDelay = RULES.waterDelay;
-  private pendingDeaths: { car: number; reason: RoundResult['reason']; depth?: number }[] = [];
+  private pendingDeaths: { car: number; reason: RoundResult['reason']; depth?: number; byCar?: boolean }[] = [];
+  // Удары по шлему соперника за матч (для шлемов за удары): всего и сверху, по номеру машинки-победителя.
+  hits = [0, 0];
+  hitsAbove = [0, 0];
+  waters = [0, 0]; // раунды, где соперника забрала вода (шлем «Акула»)
 
   constructor(readonly mode: Mode, readonly level: BotLevel = 'medium', readonly onlyArena: string | null = null, readonly carIds: [CarId, CarId] = ['zhuk', 'zhuk'], botOpts: { temper?: Temper; power?: number; pro?: boolean; mistakes?: number } = {}) {
     this.bot = mode === 'bot' ? new Bot(level, botOpts.temper ?? 'normal', botOpts.power ?? 1, botOpts.pro, botOpts.mistakes) : null;
@@ -135,8 +141,8 @@ export class Match {
       return;
     }
     // Касание своей же машинки не считается (страховка к фильтру столкновений в Car).
-    if (ta?.kind === 'head' && tb?.car !== ta.car) this.pendingDeaths.push({ car: ta.car!, reason: 'шлем' });
-    if (tb?.kind === 'head' && ta?.car !== tb.car) this.pendingDeaths.push({ car: tb.car!, reason: 'шлем' });
+    if (ta?.kind === 'head' && tb?.car !== ta.car) this.pendingDeaths.push({ car: ta.car!, reason: 'шлем', byCar: tb?.car !== undefined });
+    if (tb?.kind === 'head' && ta?.car !== tb.car) this.pendingDeaths.push({ car: tb.car!, reason: 'шлем', byCar: ta?.car !== undefined });
   }
 
   private setPhase(p: Phase) {
@@ -233,8 +239,13 @@ export class Match {
     if (draw || losers.size > 1) {
       this.result = { loser: -1, reason: draw ? 'шлем о шлем' : deaths[0].reason };
     } else {
-      this.result = { loser: deaths[0].car, reason: deaths[0].reason };
-      this.score[1 - deaths[0].car]++;
+      const loser = deaths[0].car, winner = 1 - loser;
+      const hit = deaths.some((d) => d.car === loser && d.reason === 'шлем' && d.byCar);
+      const above = hit && this.cars[winner].body.getPosition().y >= this.cars[loser].body.getPosition().y + 1.5;
+      this.result = { loser, reason: deaths[0].reason, ...(deaths[0].reason === 'шлем' ? { hit, above } : {}) };
+      this.score[winner]++;
+      if (hit) { this.hits[winner]++; if (above) this.hitsAbove[winner]++; }
+      if (deaths[0].reason === 'вода') this.waters[winner]++;
     }
     this.setPhase('slowmo');
   }

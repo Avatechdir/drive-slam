@@ -3,7 +3,8 @@
 import { buildArenas } from '../../sim/arenas';
 import { RACERS } from '../../sim/racers';
 import { coinsText } from '../../sim/money';
-import { UNDER_LINES, UNDER_SPOTS } from '../../sim/underground';
+import { UNDER_SPOTS } from '../../sim/underground';
+import { T } from '../../i18n';
 import { TEAM_LOOK } from '../shopCatalog';
 import { arenaPic, carPic, coins, h, icon, iconButton } from './dom';
 import { Hud, type Gain, type HudButton, type HudState } from './hud';
@@ -38,7 +39,7 @@ const hud = (name: string, s: Partial<HudState>) => {
   return h('div', { class: 'col', style: 'justify-items:stretch' }, box, name);
 };
 const btn = (label: string, primary = false) => ({ label, primary, action: none });
-const night = (x: Partial<NightCard>) => h('section', { class: 'panel' }, ...nightCard({ spot: 0, wins: 0, coins: 300, offline: false, play: none, take: none, ...x }));
+const night = (x: Partial<NightCard>) => h('section', { class: 'panel' }, ...nightCard({ spot: 0, locked: false, wins: 0, coins: 300, offline: false, play: none, take: none, ...x }));
 const over = (title: string, wins: number, next: 'next' | 'lost' | '', gains: Gain[], say: string, ...buttons: HudButton[]) => ({ cover: { kind: 'over' as const, title, gains, note: '', buttons, say, night: { spot: 0, wins, next } }, goal: 3, names: ['Вы', UNDER_SPOTS[0].rivals[next === 'lost' ? wins : wins - 1].nick] as [string, string], flags: [null, 'BR'] as [null, string] });
 const map = (passed: number | null, shown: number) => h('div', { style: 'min-width:0' }, tourMap(passed, shown, none));
 
@@ -59,18 +60,18 @@ document.body.append(h('main', { class: 'ui kit' },
     h('div', { class: 'arenas' }, ...buildArenas().slice(0, 4).map((a, i) => h('button', { class: `tile ${i ? '' : 'on'}` }, h('span', { class: 'thumb' }, arenaPic(a)), h('span', { class: 'nm' }, a.name))))),
   sec('Карта мирового тура', 'Пройден — цвет трофея и галочка, текущий — крупный, жёлтый и с флагом, закрыт — серый с номером, финал — кубок.', h('div', { class: 'duo' }, map(0, 0), map(3, 5)), map(10, 9)),
   sec('Подполье: карточка точки', 'Первая ставка, банк ждёт решения, не хватает денег, нет связи.',
-    h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(270px,1fr));grid-auto-rows:320px;gap:20px' }, night({}), night({ wins: 1 }), night({ wins: 2 }), night({ coins: 20 }), night({ offline: true }), night({ offline: true, wins: 2 }))),
+    h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(270px,1fr));grid-auto-rows:320px;gap:20px' }, night({ locked: true }), night({}), night({ wins: 1 }), night({ wins: 2 }), night({ coins: 20 }), night({ offline: true }), night({ offline: true, wins: 2 }))),
   sec('Матч', 'Всё в одной полосе сверху, центр свободен.',
     h('div', { class: 'duo' }, hud('Бой', { pads: [{ player: 0, dir: -1, x: 16, y: 240, w: 74, h: 74, on: false }, { player: 0, dir: 1, x: 104, y: 240, w: 74, h: 74, on: true }] }), hud('Вода поднимается', { water: null, under: 'Нет связи с соперником' }),
       hud('Отсчёт', { count: '3', under: 'Перевал', score: [0, 0] }), hud('Очко', { call: { team: 1, title: 'fjellkongen берёт очко', note: 'вода' } }), hud('Ничья', { call: { team: -1, title: 'Ничья', note: 'оба коснулись' } }),
       hud('Поверните телефон', { cover: { kind: 'turn', title: 'Поверните телефон', gains: [], note: '', buttons: [] } }),
       hud('Пауза', { cover: { kind: 'pause', title: 'Пауза', gains: [], note: '', buttons: [btn('В меню'), btn('Продолжить', true)] } }),
-      hud('Первая победа на этапе', { score: [5, 2], cover: { kind: 'over', title: 'Победа', gains: [{ label: 'Приз этапа', sum: 150 }, { label: 'Новый цвет «Карамель»', swatch: '#c68642' }], note: '', buttons: [btn('Ещё раз'), btn('Дальше по карте', true)], say: RACERS[1].win, car: 'blokha' } }),
+      hud('Первая победа на этапе', { score: [5, 2], cover: { kind: 'over', title: 'Победа', gains: [{ label: 'Приз этапа', sum: 150 }, { label: 'Новый цвет «Карамель»', swatch: '#c68642' }], note: '', buttons: [btn('Ещё раз'), btn('Дальше по карте', true)], say: T.stages[1].win, car: 'blokha', carTitle: T.match.newCar('Hopper'), carNote: `${coinsText(1000)}. ${T.store.short(coinsText(420))}` } }),
       hud('Поражение', { score: [2, 5], cover: { kind: 'over', title: 'Поражение', gains: [{ label: 'За матч', sum: 10 }, { label: 'Новый скин «Дебют»' }], note: '', buttons: [btn('В меню'), btn('Ещё раз', true)] } }))),
   sec('Подполье: дуэль и итоги', 'До трёх раундов. После победы — забрать или рискнуть, после третьей банк выплачивается сам.',
     h('div', { class: 'duo' }, hud('Отсчёт', { score: [0, 0], goal: 3, names: ['Вы', 'rebite'], flags: [null, null], water: 8, count: '3', under: 'Дуэль 2 из 3 · на кону $200' }),
       hud('Пауза', { goal: 3, cover: { kind: 'pause', title: 'Пауза', gains: [], note: 'Выйдете — банк $100 сгорит', buttons: [btn('Выйти'), btn('Продолжить', true)] } }),
-      hud('Победа, банк ждёт', { score: [3, 1], ...over('Победа', 1, 'next', [], UNDER_LINES.bank[0], { ...btn('Рискнуть'), small: '$200 или ничего' }, btn('Забрать $100', true)) }),
-      hud('Банк забран', { score: [3, 1], ...over('Победа', 1, '', [{ label: 'В кошелёк', sum: 100 }], UNDER_LINES.taken, btn('Карта', true)) }),
-      hud('Банк сорван', { score: [3, 2], ...over('Банк сорван', 3, '', [{ label: 'В кошелёк', sum: 400 }], UNDER_LINES.jackpot, btn('Карта', true)) }),
-      hud('Банк сгорел', { score: [1, 3], ...over('Поражение', 1, 'lost', [{ label: 'Банк сгорел', sum: -100 }], UNDER_LINES.burned, btn('Карта'), btn('Ещё раз', true)) })))));
+      hud('Победа, банк ждёт', { score: [3, 1], ...over('Победа', 1, 'next', [], T.underLines.bank[0], { ...btn('Рискнуть'), small: '$200 или ничего' }, btn('Забрать $100', true)) }),
+      hud('Банк забран', { score: [3, 1], ...over('Победа', 1, '', [{ label: 'В кошелёк', sum: 100 }], T.underLines.taken, btn('Карта', true)) }),
+      hud('Банк сорван', { score: [3, 2], ...over('Банк сорван', 3, '', [{ label: 'В кошелёк', sum: 400 }], T.underLines.jackpot, btn('Карта', true)) }),
+      hud('Банк сгорел', { score: [1, 3], ...over('Поражение', 1, 'lost', [{ label: 'Банк сгорел', sum: -100 }], T.nights[0].rivals[1].lose, btn('Карта'), btn('Ещё раз', true)) })))));

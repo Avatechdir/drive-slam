@@ -4,7 +4,7 @@
 import type { CarId } from '../../sim/cars';
 import { CAR_IDS, CARS } from '../../sim/cars';
 import meta from './car-parts.json';
-import { colorById, type Livery, type Look } from '../shopCatalog';
+import { colorById, type Helmet, type Livery, type Look } from '../shopCatalog';
 import { drawLivery } from './liveries';
 
 export type Part = 'under' | 'body' | 'wheel' | 'head' | 'arm' | 'shock';
@@ -16,18 +16,24 @@ export const CAR_META = (meta as unknown as { cars: Record<CarId, CarMeta> }).ca
 
 export const TEAM_PAINT = ['#cf2417', '#1c55d4'];
 
+const HELMETS: Helmet[] = ['mohawk', 'half', 'rays', 'feathers', 'crown', 'target', 'crack', 'skull', 'falcon', 'globe', 'oldtimer', 'cross', 'gladiator', 'shark', 'astro', 'pioneer'];
+
 const images = new Map<string, HTMLImageElement>();
 let ready: Promise<void> | null = null;
 export function loadCarImages(): Promise<void> {
-  ready ??= Promise.all(CAR_IDS.flatMap((id) => PARTS.flatMap((p) => {
-    const m = CAR_META[id].parts[p];
-    return [p, ...(m.paint || m.accent ? [`${p}-m`] : [])].map(async (f) => {
-      const im = new Image();
-      im.src = `./gfx/cars/${id}/${f}.webp`;
-      await im.decode();
-      images.set(`${id}/${f}`, im);
-    });
-  }))).then(() => undefined).catch((e) => { ready = null; throw e; });
+  const load = async (key: string, src: string) => {
+    const im = new Image();
+    im.src = src;
+    await im.decode();
+    images.set(key, im);
+  };
+  ready ??= Promise.all([
+    ...CAR_IDS.flatMap((id) => PARTS.flatMap((p) => {
+      const m = CAR_META[id].parts[p];
+      return [p, ...(m.paint || m.accent ? [`${p}-m`] : [])].map((f) => load(`${id}/${f}`, `./gfx/cars/${id}/${f}.webp`));
+    })),
+    ...HELMETS.flatMap((k) => [k, `${k}-m`].map((f) => load(`helmet/${f}`, `./gfx/helmets/${f}.webp`))),
+  ]).then(() => undefined).catch((e) => { ready = null; throw e; });
   return ready;
 }
 
@@ -65,13 +71,14 @@ const DISC: Record<CarId, number[]> = { zhuk: [-0.08, -0.03, 0.17], taksa: [-0.4
 export interface Skin { player: number; look: Look; mirrored?: boolean }
 
 export function bakePart(id: CarId, part: Part, skin: Skin): HTMLCanvasElement {
-  const m = CAR_META[id].parts[part], { w, h } = m, n = w * h;
+  const helmet = part === 'head' ? skin.look.helmet : null, file = helmet ? images.get(`helmet/${helmet}`)! : null;
+  const m = CAR_META[id].parts[part], w = file?.width ?? m.w, h = file?.height ?? m.h, n = w * h;
   const out = document.createElement('canvas');
   out.width = w; out.height = h;
   const g = out.getContext('2d')!, im = g.createImageData(w, h), d = im.data;
-  const base = pixels(images.get(`${id}/${part}`)!, w, h);
+  const base = pixels(file ?? images.get(`${id}/${part}`)!, w, h);
   const tiles = (m.paint ? 4 : 0) + (m.accent ? 3 : 0);
-  const mask = tiles ? pixels(images.get(`${id}/${part}-m`)!, w, h * tiles) : null;
+  const mask = tiles ? pixels(images.get(helmet ? `helmet/${helmet}-m` : `${id}/${part}-m`)!, w, h * tiles) : null;
   const color = colorById(skin.look.color)?.hex ?? TEAM_PAINT[skin.player];
   const P = hexLin(color), A = hexLin(TEAM_PAINT[skin.player]), F = FINISH[skin.look.color ?? ''] ?? GLOSS;
   let liv: Uint8ClampedArray | null = null;
@@ -109,7 +116,17 @@ export function bakePart(id: CarId, part: Part, skin: Skin): HTMLCanvasElement {
     d[j + 3] = al;
   }
   g.putImageData(im, 0, 0);
-  return out;
+  return helmet ? helmetOn(id, out) : out;
+}
+
+// Шлем на выбор нарисован один на все машинки (.70 × .62 с полями .05): подгоняем под размер шлема этой машинки.
+function helmetOn(id: CarId, src: HTMLCanvasElement): HTMLCanvasElement {
+  const { w, h } = CAR_META[id].parts.head, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const W = ((CARS[id].headW * 0.8) / 0.7) * PPU, H = ((CARS[id].headH * 0.72) / 0.62) * PPU, g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, (w - W) / 2, (h - H) / 2, W, H);
+  return c;
 }
 
 // Уменьшение с настоящим усреднением: сначала пополам, пока можно, потом до точного размера.
@@ -148,7 +165,7 @@ export function spinBlur(src: HTMLCanvasElement): HTMLCanvasElement {
 // Машинка целиком в покое — для меню и магазина. px — ширина картинки.
 const assembled = new Map<string, HTMLCanvasElement>();
 export function bakeCar(id: CarId, skin: Skin, px: number): HTMLCanvasElement {
-  const key = [id, skin.player, skin.look.color, skin.look.paint, skin.mirrored, px].join();
+  const key = [id, skin.player, skin.look.color, skin.look.paint, skin.look.helmet, skin.mirrored, px].join();
   const hit = assembled.get(key);
   if (hit) return hit;
   const c = CAR_META[id], r = (c.parts.wheel.view[2]);
