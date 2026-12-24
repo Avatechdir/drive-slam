@@ -1,3 +1,4 @@
+import '../sim/detmath'; // первой строкой: до загрузки planck (см. файл)
 import './ui/ui.css';
 import * as Phaser from 'phaser';
 import { GameScene } from './GameScene';

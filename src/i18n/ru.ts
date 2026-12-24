@@ -154,5 +154,25 @@ export const ru = {
     bank: ['Удвоили. Можем забрать и уехать. Или остаться. Решать тебе.', 'Вчетверо. Вода теперь пойдёт почти сразу. Я бы подумал.'],
     taken: 'Правильно. Целые и с деньгами.', jackpot: 'Быстро в машину. Пока они считают.', broke: 'Пусто. Поехали в тур, там хотя бы не берут за вход.',
   },
+
+  online: {
+    title: 'Игра по сети', homeNote: 'соперники со всего мира', exit: 'Выйти',
+    stakeNote: 'Ставка — победитель забирает обе', stakeNone: 'Нет', quick: 'Быстрый поиск', orFriend: 'или с другом', create: 'Создать игру',
+    orCode: 'или войти по коду друга', codePlaceholder: 'КОД', join: 'Войти', loginForMoney: 'Войдите, чтобы играть на деньги и рейтинг.', login: 'Войти в аккаунт',
+    car: (name: string) => `Машинка: ${name} — последняя выбранная`, rating: (r: number, n: number) => `Рейтинг ${r} · матчей ${n}`,
+    searching: 'Поиск соперника', searchWait: 'Ищем соперника…', found: 'Соперник найден!', foundTitle: 'Соперник найден', game: (code: string) => `Игра ${code}`,
+    creating: 'Создаём…', connecting: 'Подключаемся…', waitingFoe: 'Ждём соперника…', cancel: 'Отмена', invite: 'Отправьте другу ссылку или продиктуйте код:',
+    share: 'Поделиться ссылкой', copy: 'Скопировать ссылку', copied: 'Ссылка скопирована', shareText: (code: string) => `Сыграем в Drive Slam? Код ${code}`,
+    foe: (nick: string, country: string) => `Соперник: ${nick}${country ? ` · ${country}` : ''}`,
+    win: (nick: string) => `Победа над ${nick}`, lose: (nick: string) => `Победил ${nick}`, someone: 'соперник',
+    rematch: 'Реванш', rematchWait: 'Ждём соперника…', rematchAsked: 'Реванш! Соперник за', winnings: 'Выигрыш', stake: 'Ставка',
+    ratingLine: (r: number, d: string) => `Рейтинг ${r} (${d})`, counting: 'Считаем рейтинг…',
+    lostTitle: 'Связь пропала', lostNote: (s: number) => `возвращаемся в матч… ${s} с`, peerLostTitle: 'Соперник потерял связь', peerLostNote: (s: number) => `ждём его… ${s} с`,
+    waitPeer: (s: number) => `Ждём соперника… ${s} с`, desync: 'Партии у вас разошлись — сообщите разработчику',
+    errors: {
+      server: 'Сервер не отвечает. Проверьте интернет и попробуйте ещё раз.', code: 'Код — четыре буквы или цифры, например KQ7M', full: 'В этой игре уже два игрока',
+      noconn: 'Нет связи с сервером', connect: 'Не удалось подключиться к серверу', lost: 'Связь с сервером потеряна', nocoins: 'Не хватает денег на ставку', left: 'Соперник вышел из игры',
+    },
+  },
 };
 export type Dict = typeof ru;

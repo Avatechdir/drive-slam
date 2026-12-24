@@ -23,11 +23,12 @@ import { Hud, type Gain, type HudButton, type HudState } from './ui/hud';
 import { account, coinsText, type MatchResult, type UnderResult } from './account';
 import { toast } from './account-ui';
 import { arenaName, itemName, placeName, T } from '../i18n';
+import { countryName, type NetGame } from './net';
 
 interface Btn { player: number; dir: number; x: number; y: number; w: number; h: number }
 
 // С чем запускается матч: из меню или повтором.
-export interface MatchStart { mode: Mode; level?: BotLevel; arena?: string | null; cars?: [CarId, CarId]; looks?: [Look, Look]; racer?: string; under?: { spot: number; duel: number } }
+export interface MatchStart { mode: Mode; level?: BotLevel; arena?: string | null; cars?: [CarId, CarId]; looks?: [Look, Look]; racer?: string; under?: { spot: number; duel: number }; net?: NetGame }
 
 // Заслуженные скины и шлемы — одной строкой: в финале тура их бывает четыре сразу.
 const earned = (ids: string[]): Gain[] => ids.length > 1 ? [{ label: T.match.newMany(ids.map(itemName).join(', ')) }]
@@ -79,9 +80,14 @@ export class GameScene extends Phaser.Scene {
   private under: MatchStart['under']; // дуэль подполья: ночь
   private endSent = false;
   private lostRounds: string[] = []; // отчего проиграны раунды: от этого зависит фраза механика
+  private net: NetGame | null = null; // сетевая игра: нажатия соперника приходят по сети (net.ts)
 
   init(data: MatchStart) {
     this.mode = data.mode;
+    this.net = data.net ?? null;
+    this.resultShown = false;
+    const st = this.net?.start;
+    if (st) Object.assign(data, { cars: st.cars, looks: st.looks, arena: st.arena });
     this.carIds = data.cars ?? ['zhuk', 'zhuk'];
     this.looks = data.looks ?? [TEAM_LOOK, TEAM_LOOK];
     this.racer = data.under ? underRacer(data.under.spot, data.under.duel) : data.racer ? racerById(data.racer) ?? null : null;
@@ -102,7 +108,12 @@ export class GameScene extends Phaser.Scene {
   create() {
     const r = this.racer;
     if (r) this.carIds = [this.carIds[0], r.car];
-    this.match = new Match(this.mode, r ? r.level : this.level, r ? r.arena : this.onlyArena, this.carIds, r ? { temper: r.temper, power: r.power, pro: r.pro, mistakes: r.mistakes } : {});
+    this.match = new Match(this.mode, r ? r.level : this.level, r ? r.arena : this.onlyArena, this.carIds, r ? { temper: r.temper, power: r.power, pro: r.pro, mistakes: r.mistakes } : {}, this.net?.start?.seed);
+    const net = this.net;
+    if (net) {
+      this.match = net.attach(this.match); // показывается копия, подтверждённую партию ведёт net
+      net.onStart = () => this.scene.restart({ mode: 'pvp', net } satisfies MatchStart); // реванш: новая партия с новым зерном
+    }
     if (this.under) {
       this.match.scoreToWin = UNDER_ROUNDS;
       this.match.waterDelay = UNDER_WATER[this.under.duel];
@@ -134,15 +145,16 @@ export class GameScene extends Phaser.Scene {
     this.gWater = this.add.graphics();
     this.gTop = this.add.graphics().setDepth(8);
     this.carSprites = this.match.carIds.map((id, i) => new CarSprite(this, id, i, i === 0 ? 1 : -1, 5, i === 1 && this.racer ? { color: null, paint: this.racer.livery } : this.looks[i]));
-    this.hud = new Hud(() => (this.paused = true));
+    // В сетевой партии паузы нет: кнопка в углу выводит из игры.
+    this.hud = new Hud(() => (this.net ? this.toMenu() : (this.paused = true)), !!this.net);
     this.events.once('shutdown', () => this.hud.destroy());
     this.debugText = this.add.text(8, 8, '', { fontFamily: 'ui-monospace, monospace', fontSize: '13px', color: '#0b0', backgroundColor: '#000a' }).setDepth(40).setVisible(false);
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('A,D,LEFT,RIGHT,I,P,ESC,SPACE,ENTER') as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on('keydown-I', () => this.toggleDebug());
-    kb.on('keydown-ESC', () => (this.paused ? this.scene.start('menu') : (this.paused = true)));
-    kb.on('keydown-P', () => (this.paused = !this.paused));
+    kb.on('keydown-ESC', () => (this.paused || this.net ? this.toMenu() : (this.paused = true)));
+    kb.on('keydown-P', () => (this.paused = !this.paused && !this.net)); // сетевую партию на паузу не поставить
 
     this.input.addPointer(4);
     this.input.on('pointerdown', (raw: Phaser.Input.Pointer) => {
@@ -165,8 +177,97 @@ export class GameScene extends Phaser.Scene {
   private deciding = false; // решение о банке или покупке отправлено
   private bought = false; // машинка этапа куплена в итогах
 
+  // Сетевая партия: тики идут, когда пришли нажатия соперника; каждые 50 кадров — сверка контрольной суммы.
+  private netStep(dt: number, dir: number) {
+    const net = this.net!;
+    const r = net.advance(dt, dir, (frame, conf) => {
+      if (frame % 50 === 49) net.sendHash(frame, conf.hash());
+    });
+    this.match = r.match; // после отката — новая копия партии
+    if (import.meta.env.DEV) (window as unknown as { match: Match }).match = r.match;
+    r.match.updateAlpha(r.frac);
+  }
+
+  // Сглаживание поправок после отката: машинка не прыгает на новое место, а доезжает туда за ~0,1 с.
+  private shownCars: PartState[][] | null = null;
+  private shownMatch: Match | null = null;
+  private shownRound = 0;
+  private corr: { x: number; y: number; a: number }[][] = [];
+  private frameDt = 0;
+  private smoothCars(cars: PartState[][]): PartState[][] {
+    const m = this.match;
+    if (!this.net) return cars;
+    if (m.round !== this.shownRound) this.corr = []; // новый раунд: машинки на старте, сглаживать нечего
+    else if (this.shownMatch && this.shownMatch !== m && this.shownCars) {
+      // Откат: запоминаем, насколько новое место отличается от показанного.
+      this.corr = cars.map((parts, ci) => parts.map((p, pi) => {
+        const o = this.shownCars![ci]?.[pi];
+        if (!o) return { x: 0, y: 0, a: 0 };
+        const d = { x: o.x - p.x, y: o.y - p.y, a: Math.atan2(Math.sin(o.a - p.a), Math.cos(o.a - p.a)) };
+        return Math.hypot(d.x, d.y) > 3 ? { x: 0, y: 0, a: 0 } : d; // большой скачок — не поправка, а телепорт
+      }));
+    }
+    const k = Math.exp(-this.frameDt / 0.06);
+    const out = cars.map((parts, ci) => parts.map((p, pi) => {
+      const c = this.corr[ci]?.[pi];
+      if (!c) return p;
+      c.x *= k; c.y *= k; c.a *= k;
+      return { ...p, x: p.x + c.x, y: p.y + c.y, a: p.a + c.a };
+    }));
+    this.shownCars = out;
+    this.shownMatch = m;
+    this.shownRound = m.round;
+    return out;
+  }
+
+  private toMenu() {
+    this.net?.close();
+    this.scene.start('menu');
+  }
+
+  // Обрыв связи (свой или соперника) — для крупной надписи.
+  private netLost(): { title: string; note: string } | null {
+    const net = this.net;
+    if (!net) return null;
+    const left = (t: number) => Math.max(0, Math.ceil((t - Date.now()) / 1000));
+    if (net.status === 'reconnecting') return { title: T.online.lostTitle, note: T.online.lostNote(left(net.awayUntil)) };
+    if (net.status === 'playing' && net.peerAwayUntil > Date.now()) return { title: T.online.peerLostTitle, note: T.online.peerLostNote(left(net.peerAwayUntil)) };
+    return null;
+  }
+
+  // Строка о связи в сетевой партии.
+  private netLine(): string {
+    const net = this.net;
+    if (!net) return '';
+    if (net.status !== 'playing' || this.netLost()) return ''; // обрыв показан крупно (netLost)
+    if (net.desync) return T.online.desync;
+    if (net.stalled > 0.5) return T.online.waitPeer(Math.ceil(net.stalled));
+    return '';
+  }
+
+  private foe() {
+    const st = this.net?.start;
+    return st ? st.profiles?.[1 - st.you] : undefined;
+  }
+
+  // Итог рейтингового матча: монеты и рейтинг (их считает сервер).
+  private resultShown = false;
+  private netGains(): { gains: Gain[]; note: string } {
+    const r = this.net?.result;
+    if (!r) return { gains: [], note: this.net?.start?.rated ? T.online.counting : '' };
+    if (!this.resultShown) {
+      this.resultShown = true;
+      void account.refresh(); // монеты в меню
+    }
+    const gains: Gain[] = [];
+    if (r.coinsDelta) gains.push({ label: r.coinsDelta > 0 ? T.online.winnings : T.online.stake, sum: r.coinsDelta }); // знак и «$» рисует табло
+    gains.push({ label: T.online.ratingLine(r.rating, `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}`) });
+    return { gains, note: '' };
+  }
+
   private recordMatch() {
     const m = this.match;
+    if (this.net) return; // монеты сетевой партии считает сервер
     if (m.phase !== 'matchover' || this.matchRecorded) return;
     this.matchRecorded = true;
     this.recorded = false;
@@ -269,7 +370,8 @@ export class GameScene extends Phaser.Scene {
     this.ox += sh.x * this.s;
     this.oy += sh.y * this.s;
 
-    this.buttons = this.mode === 'pvp'
+    const me = this.net?.start?.you ?? 0;
+    this.buttons = this.mode === 'pvp' && !this.net
       ? [
           { player: 0, dir: -1, x: pad + sa.left, y, w: bs, h: bs },
           { player: 0, dir: 1, x: pad + sa.left + bs + 10, y, w: bs, h: bs },
@@ -277,8 +379,8 @@ export class GameScene extends Phaser.Scene {
           { player: 1, dir: 1, x: W - sa.right - pad - bs, y, w: bs, h: bs },
         ]
       : [
-          { player: 0, dir: -1, x: pad + sa.left, y, w: bs, h: bs },
-          { player: 0, dir: 1, x: W - sa.right - pad - bs, y, w: bs, h: bs },
+          { player: me, dir: -1, x: pad + sa.left, y, w: bs, h: bs },
+          { player: me, dir: 1, x: W - sa.right - pad - bs, y, w: bs, h: bs },
         ];
   }
 
@@ -311,8 +413,9 @@ export class GameScene extends Phaser.Scene {
     const dirOf = (left: boolean, right: boolean) => (right ? 1 : 0) - (left ? 1 : 0);
     const k = this.keys;
     const touch = (player: number, dir: number) => [...this.pressed].some((b) => b.player === player && b.dir === dir);
-    if (this.mode === 'bot') {
-      return [dirOf(k.A.isDown || k.LEFT.isDown || touch(0, -1), k.D.isDown || k.RIGHT.isDown || touch(0, 1)), 0];
+    if (this.mode === 'bot' || this.net) {
+      const me = this.net?.start?.you ?? 0;
+      return [dirOf(k.A.isDown || k.LEFT.isDown || touch(me, -1), k.D.isDown || k.RIGHT.isDown || touch(me, 1)), 0];
     }
     return [
       dirOf(k.A.isDown || touch(0, -1), k.D.isDown || touch(0, 1)),
@@ -321,21 +424,26 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_t: number, deltaMs: number) {
-    const m = this.match;
+    let m = this.match;
     // Пробел и Enter на выбранной кнопке нажимают саму кнопку.
-    if (m.phase === 'matchover' && document.activeElement?.tagName !== 'BUTTON' && (this.keys.SPACE.isDown || this.keys.ENTER.isDown) && m.phaseTime > 0.8) {
+    if (m.phase === 'matchover' && !this.net && document.activeElement?.tagName !== 'BUTTON' && (this.keys.SPACE.isDown || this.keys.ENTER.isDown) && m.phaseTime > 0.8) {
       this.restart();
       return;
     }
     const dt = Math.min(deltaMs / 1000, 0.1);
-    const arenaBefore = m.arena;
+    this.frameDt = dt;
+    const roundBefore = m.round;
     const portrait = this.touchSeen && this.scale.height > this.scale.width;
     const inputs = this.readInputs();
-    if (!this.paused && !portrait) m.update(dt, inputs);
-    if (m.arena !== arenaBefore) this.fx.reset();
+    // Сетевую партию не останавливают ни пауза, ни поворот экрана. Время — настоящее (без обрезки до 0,1 с):
+    // на медленном устройстве часы игрока иначе отстают, и соперник ждёт его нажатий.
+    if (this.net) this.netStep(Math.min(deltaMs / 1000, 0.25), inputs[0]);
+    else if (!this.paused && !portrait) m.update(dt, inputs);
+    m = this.match; // сетевая партия после отката — уже другая копия
+    if (m.round !== roundBefore) this.fx.reset();
     for (const e of m.events) {
       if (e.type === 'impact') {
-        m.freeze = Math.max(m.freeze, this.fx.impact(e.x, e.y, e.strength, e.cars));
+        this.fx.impact(e.x, e.y, e.strength, e.cars); // стоп-кадр сильного удара решает симуляция
         sound.impact(e.strength);
       } else if (e.type === 'bump') {
         this.fx.bump(e.car, e.x, e.y, e.strength);
@@ -395,10 +503,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.air.end();
 
-    const cars = m.curr.cars.map((parts, ci) => {
+    const cars = this.smoothCars(m.curr.cars.map((parts, ci) => {
       const prev = m.prev.cars[ci] ?? parts;
       return parts.map((cur, pi) => lerpPart(prev[pi] ?? cur, cur, a));
-    });
+    }));
     this.back.begin();
     this.fx.drawBack(this.back, tx, s);
     this.back.end();
@@ -442,7 +550,7 @@ export class GameScene extends Phaser.Scene {
     const m = this.match, { W, H } = viewSize(this);
     const portrait = this.touchSeen && H > W, bot = this.mode === 'bot', over = m.phase === 'matchover';
     const waterIn = Math.ceil(Math.max(0, m.waterDelay - m.roundTime));
-    if (over && !this.endSent) {
+    if (over && !this.endSent && !this.net) {
       this.endSent = true;
       emitMatchEnd({
         mode: this.racer && !this.under ? 'ladder' : this.mode, racerId: this.racer?.id, racerIndex: this.racer && !this.under ? RACERS.indexOf(this.racer) : undefined,
@@ -455,12 +563,19 @@ export class GameScene extends Phaser.Scene {
       const lost = m.result.loser;
       call = lost === -1 ? { team: -1, title: T.match.draw, note: T.match.helmets } : { team: 1 - lost, title: T.match.point(T.teams[1 - lost]), note: resultReason(m.result.reason) };
     }
+    // Обрыв связи важнее итога раунда: крупно по центру и с отсчётом.
+    const lost = this.netLost();
+    if (lost) call = { team: -1, ...lost };
+    const ps = this.net?.start?.profiles, foe = this.foe();
+    // Перед первым раундом сетевой партии — кто соперник и откуда; дальше — строка связи.
+    const netUnder = !this.net ? '' : m.phase === 'countdown' && foe && m.score[0] + m.score[1] === 0 && this.net.status === 'playing' && !this.net.peerAwayUntil
+      ? T.online.foe(foe.nick, foe.country ? countryName(foe.country) : '') : this.netLine();
     this.hud.set({
       score: [m.score[0], m.score[1]], goal: m.scoreToWin,
-      names: bot ? [account.state.username ?? T.you, this.racer?.name ?? T.bot] : [T.teams[0], T.teams[1]],
-      flags: [null, this.racer?.flag ?? null],
+      names: ps ? [ps[0]?.nick ?? T.teams[0], ps[1]?.nick ?? T.teams[1]] : bot ? [account.state.username ?? T.you, this.racer?.name ?? T.bot] : [T.teams[0], T.teams[1]],
+      flags: ps ? [ps[0]?.country || null, ps[1]?.country || null] : [null, this.racer?.flag ?? null],
       water: waterIn > 0 ? waterIn : null,
-      under: m.phase !== 'countdown' ? '' : this.under ? T.under.atStake(this.under.duel + 1, UNDER_WATER.length, coinsText(underBank(UNDER_SPOTS[this.under.spot].stake, this.under.duel + 1))) : arenaName(m.arena.name),
+      under: netUnder || (m.phase !== 'countdown' ? '' : this.under ? T.under.atStake(this.under.duel + 1, UNDER_WATER.length, coinsText(underBank(UNDER_SPOTS[this.under.spot].stake, this.under.duel + 1))) : arenaName(m.arena.name)),
       count: m.phase === 'countdown' ? String(Math.max(1, Math.ceil(((RULES.countdown - m.phaseTime) / RULES.countdown) * 3))) : m.phase === 'play' && m.phaseTime < 0.5 ? T.match.go : '',
       call, cover: this.cover(portrait),
       pads: this.touchSeen ? this.buttons.map((b) => ({ ...b, on: this.pressed.has(b) })) : [],
@@ -524,6 +639,18 @@ export class GameScene extends Phaser.Scene {
   private cover(portrait: boolean): HudState['cover'] {
     const m = this.match, menu = () => this.scene.start('menu'), back = this.racer ? T.map : T.menu;
     if (portrait) return { kind: 'turn', title: T.match.turn, gains: [], note: '', buttons: [] };
+    const net = this.net;
+    if (net) {
+      // Сетевая партия: соперник ушёл — в меню; итоги — реванш по согласию обоих.
+      const out: HudButton = { label: T.menu, action: () => this.toMenu() };
+      const err = (net.error || 'left') as keyof typeof T.online.errors;
+      if (net.status === 'left' || net.status === 'error') return { kind: 'over', title: T.online.errors[err] ?? T.online.errors.left, ...this.netGains(), buttons: [{ ...out, primary: true }] };
+      if (m.phase !== 'matchover') return null;
+      const w = m.score[0] > m.score[1] ? 0 : 1, foeNick = this.foe()?.nick ?? T.online.someone;
+      const again = net.rematchSent ? T.online.rematchWait : net.rematchAsked ? T.online.rematchAsked : T.online.rematch;
+      return { kind: 'over', title: w === net.start?.you ? T.online.win(foeNick) : T.online.lose(foeNick), ...this.netGains(),
+        buttons: m.phaseTime > 0.6 ? [out, { label: again, action: () => net.rematchSent || net.rematch(), primary: true }] : [] };
+    }
     if (this.paused) {
       const u = this.under, bank = u && underBank(UNDER_SPOTS[u.spot].stake, u.duel);
       return { kind: 'pause', title: T.match.pause, gains: [], note: u && m.phase !== 'matchover' ? (u.duel ? T.under.quitBank : T.under.quitStake)(coinsText(bank!)) : '', buttons: [

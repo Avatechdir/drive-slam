@@ -552,3 +552,21 @@ class Account {
 }
 
 export const account = new Account();
+
+// Для сетевой игры: токен входа (по нему сервер игры узнаёт, кто играет) и рейтинг из progress.
+export async function sessionToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+export async function onlineStats(): Promise<{ rating: number; played: number; wins: number } | null> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return null;
+  // Кошелёк Drive Slam — ds_progress (rpc ds_me после общего скрипта базы); до него рейтинг лежит в progress.
+  const me = await supabase.rpc('ds_me');
+  const row = (Array.isArray(me.data) ? me.data[0] : me.data) as { rating?: number; online_played?: number; online_wins?: number } | null;
+  if (!me.error && row && row.rating !== undefined) return { rating: row.rating, played: row.online_played ?? 0, wins: row.online_wins ?? 0 };
+  let r = await supabase.from('ds_progress').select('rating, online_played, online_wins').eq('user_id', session.user.id).maybeSingle();
+  if (r.error || !r.data) r = await supabase.from('progress').select('rating, online_played, online_wins').eq('user_id', session.user.id).maybeSingle();
+  if (r.error || !r.data) return null; // рейтинга ещё нет (скрипт базы не обновлён) или нет связи
+  return { rating: r.data.rating, played: r.data.online_played, wins: r.data.online_wins };
+}

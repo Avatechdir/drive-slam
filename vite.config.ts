@@ -15,7 +15,7 @@ function precacheList(): Plugin {
       const walk = (dir: string) => {
         for (const name of readdirSync(dir)) {
           const p = join(dir, name);
-          if (statSync(p).isDirectory()) walk(p);
+          if (statSync(p).isDirectory()) { if (name !== 'flags') walk(p); } // флаги (~3 МБ) грузятся по мере надобности
           else if (name !== 'sw.js' && name !== 'icon.svg') files.push(relative(dist, p).split('\\').join('/'));
         }
       };

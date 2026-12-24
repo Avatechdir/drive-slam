@@ -148,4 +148,24 @@ export const en: Dict = {
     bank: ['Doubled it. We can take it and go. Or stay. Your call.', 'Four times over. The water comes almost at once now. I’d think about it.'],
     taken: 'Good call. In one piece and paid.', jackpot: 'In the car, quick. While they’re still counting.', broke: 'We’re broke. Back to the tour, at least it’s free to enter.',
   },
+
+  online: {
+    title: 'Online', homeNote: 'rivals from around the world', exit: 'Leave',
+    stakeNote: 'Stake — the winner takes both', stakeNone: 'None', quick: 'Quick match', orFriend: 'or with a friend', create: 'Create game',
+    orCode: 'or join with a friend’s code', codePlaceholder: 'CODE', join: 'Join', loginForMoney: 'Sign in to play for money and rating.', login: 'Sign in',
+    car: (name) => `Car: ${name} — your last pick`, rating: (r, n) => `Rating ${r} · ${n} matches`,
+    searching: 'Finding a rival', searchWait: 'Looking for a rival…', found: 'Rival found!', foundTitle: 'Rival found', game: (code) => `Game ${code}`,
+    creating: 'Creating…', connecting: 'Connecting…', waitingFoe: 'Waiting for your rival…', cancel: 'Cancel', invite: 'Send your friend the link or read out the code:',
+    share: 'Share link', copy: 'Copy link', copied: 'Link copied', shareText: (code) => `Play Drive Slam with me? Code ${code}`,
+    foe: (nick, country) => `Rival: ${nick}${country ? ` · ${country}` : ''}`,
+    win: (nick) => `You beat ${nick}`, lose: (nick) => `${nick} wins`, someone: 'your rival',
+    rematch: 'Rematch', rematchWait: 'Waiting for your rival…', rematchAsked: 'Rematch! Rival is in', winnings: 'Winnings', stake: 'Stake',
+    ratingLine: (r, d) => `Rating ${r} (${d})`, counting: 'Updating rating…',
+    lostTitle: 'Connection lost', lostNote: (s) => `getting you back in… ${s} s`, peerLostTitle: 'Your rival lost connection', peerLostNote: (s) => `waiting… ${s} s`,
+    waitPeer: (s) => `Waiting for your rival… ${s} s`, desync: 'Your games went out of sync — please tell the developer',
+    errors: {
+      server: 'The server isn’t responding. Check your connection and try again.', code: 'The code is four letters or digits, like KQ7M', full: 'This game already has two players',
+      noconn: 'No connection to the server', connect: 'Couldn’t connect to the server', lost: 'Lost connection to the server', nocoins: 'Not enough money for this stake', left: 'Your rival left the game',
+    },
+  },
 };

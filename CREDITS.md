@@ -18,3 +18,7 @@
 | `menu-music.mp3` | `Relaxing_0.mp3` | Calm loop (OpenGameArt) | https://opengameart.org/content/calm-loop |
 
 Плеск, гул поднимающейся воды и скрип качелей синтезируются в браузере (`src/game/audio.ts`).
+
+## Флаги стран
+
+`public/flags/*.svg` — набор flag-icons 7.9.0 (Panayiotis Lipiridis), лицензия MIT, текст в `public/flags/LICENSE.txt`. https://github.com/lipis/flag-icons

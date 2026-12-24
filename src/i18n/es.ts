@@ -148,4 +148,24 @@ export const es: Dict = {
     bank: ['El doble. Podemos cobrar e irnos. O quedarnos. Tú decides.', 'Por cuatro. Ahora el agua llega casi al instante. Yo me lo pensaría.'],
     taken: 'Bien hecho. Enteros y con dinero.', jackpot: 'Al coche, rápido. Mientras aún cuentan.', broke: 'No queda nada. Volvamos a la gira, allí al menos no cobran entrada.',
   },
+
+  online: {
+    title: 'En línea', homeNote: 'rivales de todo el mundo', exit: 'Salir',
+    stakeNote: 'Apuesta: el ganador se lleva las dos', stakeNone: 'Sin', quick: 'Partida rápida', orFriend: 'o con un amigo', create: 'Crear partida',
+    orCode: 'o entrar con el código de un amigo', codePlaceholder: 'CÓDIGO', join: 'Entrar', loginForMoney: 'Inicia sesión para jugar por dinero y ranking.', login: 'Iniciar sesión',
+    car: (name) => `Coche: ${name}, el último elegido`, rating: (r, n) => `Ranking ${r} · ${n} partidas`,
+    searching: 'Buscando rival', searchWait: 'Buscando un rival…', found: '¡Rival encontrado!', foundTitle: 'Rival encontrado', game: (code) => `Partida ${code}`,
+    creating: 'Creando…', connecting: 'Conectando…', waitingFoe: 'Esperando al rival…', cancel: 'Cancelar', invite: 'Envía el enlace a tu amigo o díctale el código:',
+    share: 'Compartir enlace', copy: 'Copiar enlace', copied: 'Enlace copiado', shareText: (code) => `¿Jugamos a Drive Slam? Código ${code}`,
+    foe: (nick, country) => `Rival: ${nick}${country ? ` · ${country}` : ''}`,
+    win: (nick) => `Ganaste a ${nick}`, lose: (nick) => `Gana ${nick}`, someone: 'el rival',
+    rematch: 'Revancha', rematchWait: 'Esperando al rival…', rematchAsked: '¡Revancha! El rival acepta', winnings: 'Ganancia', stake: 'Apuesta',
+    ratingLine: (r, d) => `Ranking ${r} (${d})`, counting: 'Calculando ranking…',
+    lostTitle: 'Se perdió la conexión', lostNote: (s) => `volviendo a la partida… ${s} s`, peerLostTitle: 'El rival perdió la conexión', peerLostNote: (s) => `esperándolo… ${s} s`,
+    waitPeer: (s) => `Esperando al rival… ${s} s`, desync: 'Las partidas se desincronizaron: avisa al desarrollador',
+    errors: {
+      server: 'El servidor no responde. Revisa tu conexión e inténtalo de nuevo.', code: 'El código tiene cuatro letras o cifras, por ejemplo KQ7M', full: 'Esta partida ya tiene dos jugadores',
+      noconn: 'Sin conexión con el servidor', connect: 'No se pudo conectar con el servidor', lost: 'Se perdió la conexión con el servidor', nocoins: 'No tienes suficiente dinero para esta apuesta', left: 'El rival abandonó la partida',
+    },
+  },
 };

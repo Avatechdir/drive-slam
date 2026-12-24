@@ -5,6 +5,7 @@
 // Встряска двигает только картинку, физику не трогает.
 import * as Phaser from 'phaser';
 import type { V } from '../sim/arenas';
+import { RULES } from '../sim/config';
 import type { Stamps } from './gfx/stamps';
 
 type G = Phaser.GameObjects.Graphics;
@@ -18,8 +19,8 @@ interface Cross { car: number; age: number }
 
 // Пороги силы удара в м/с по нормали [на глаз].
 const BUMP_MIN = 3.5;
-const IMPACT_MIN = 2;
-const IMPACT_BIG = 7;
+const IMPACT_MIN = RULES.impactMin;
+const IMPACT_BIG = RULES.impactBig;
 
 export class Effects {
   private sparks: Spark[] = [];
@@ -67,8 +68,9 @@ export class Effects {
   }
 
   // Машинка о машинку. Возвращает длительность стоп-кадра (0 — без стоп-кадра).
-  impact(x: number, y: number, strength: number, cars: number[]): number {
-    if (strength < IMPACT_MIN || this.cooldown[0] > 0) return 0;
+  // Стоп-кадр сильного удара решает симуляция (Match), здесь только картинка.
+  impact(x: number, y: number, strength: number, cars: number[]) {
+    if (strength < IMPACT_MIN || this.cooldown[0] > 0) return;
     this.cooldown[0] = 0.1;
     const k = Math.min(1, (strength - IMPACT_MIN) / (IMPACT_BIG + 3 - IMPACT_MIN));
     this.burst(x, y, 14 + Math.round(k * 30), 5 + 9 * k, [0xffffff, 0xfff3b0, 0xffc542, 0xff8a3d], 0.08 + 0.06 * k);
@@ -78,7 +80,6 @@ export class Effects {
     for (const c of cars) this.squash[c] = Math.max(this.squash[c], 0.35 + 0.5 * k);
     this.addTrauma(0.25 + 0.45 * k);
     this.flash = Math.max(this.flash, 0.15 * k);
-    return strength >= IMPACT_BIG ? 0.06 : 0;
   }
 
   headHit(car: number, x: number, y: number) {

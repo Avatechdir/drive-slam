@@ -1,4 +1,5 @@
 // Машинка: кузов, два колеса на пружинах, голова на шарнире. Без отрисовки.
+import './detmath';
 import { Body, Box, Circle, Polygon, RevoluteJoint, Vec2, WheelJoint, World } from 'planck';
 import { CAR, DECEL_FACTOR, DEG, IDLE_ANGULAR_DAMPING, Motor } from './config';
 import { CARS, type CarSpec } from './cars';

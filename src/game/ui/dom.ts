@@ -3,7 +3,7 @@ import { coinsText } from '../../sim/money';
 import type { Arena } from '../../sim/arenas';
 import type { CarId } from '../../sim/cars';
 import { arenaThumb } from '../gfx/arenaArt';
-import { flagSvg } from '../gfx/flags';
+import { flagSvg, hasFlag } from '../gfx/flags';
 import { bakeCar, bakePart, loadCarImages } from '../gfx/bake';
 import { loadArenaImages } from '../gfx/themes';
 import type { Look } from '../shopCatalog';
@@ -67,7 +67,14 @@ export function icon(name: keyof typeof ICONS): SVGSVGElement {
 // Флаг страны; название страны всегда рядом текстом или в подписи.
 export function flag(code: string): HTMLElement {
   const f = h('i', { class: 'flag' });
-  f.innerHTML = flagSvg(code);
+  // Флаги стран карьеры нарисованы здесь же; остальные (соперники в сетевой игре) — картинки из public/flags.
+  if (hasFlag(code)) f.innerHTML = flagSvg(code);
+  else {
+    const img = h('img', { style: 'width:100%;height:100%;object-fit:cover;display:block' });
+    img.src = `flags/${code.toLowerCase()}.svg`;
+    img.alt = '';
+    f.append(img);
+  }
   return f;
 }
 

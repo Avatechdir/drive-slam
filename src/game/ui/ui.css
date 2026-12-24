@@ -134,6 +134,8 @@
 .modes .btn.go { min-height: 76px; }
 .ui .modes .btn { font-size: 33px; }
 @media (min-aspect-ratio: 1/1) { .modes { grid-template-columns: 1fr 1.3fr 1.4fr; max-width: 1000px; } .modes .btn.go { min-height: 64px; } .modes .btn { order: -1; } .modes .btn.go { order: 1; } }
+/* Четыре режима (с игрой по сети) — два ряда по две, главная кнопка внизу справа */
+@media (min-aspect-ratio: 1/1) { .modes:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; max-width: 820px; } }
 
 .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s4); }
 .split > * { min-width: 0; min-height: 0; }

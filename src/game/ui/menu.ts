@@ -16,6 +16,7 @@ import { arenaPic, carPic, coins, flag, h, icon, iconButton, swap, touch } from 
 import { tourMap } from './map';
 import { nightCard } from './night';
 import { openLanguage, openSettings } from './settings';
+import { codeFromLink, openOnline } from '../online-ui';
 
 // Событие Chrome «можно установить»: сохраняем и показываем свою кнопку в меню.
 interface InstallPrompt extends Event { prompt(): Promise<void> }
@@ -51,6 +52,10 @@ export function mountMenu(start: (m: MatchStart) => void): () => void {
   let betting = false; // ждём ответа о ставке
   const root = h('div', { class: 'ui' });
   const go = (s: Screen) => { screen = s; draw(); };
+  // Сетевая игра: окно «Игра по сети»; по ссылке-приглашению (?room=КОД) сразу входим в игру друга.
+  const online = (code?: string) => openOnline(chosenArena, (net) => start({ mode: 'pvp', net }), code);
+  const linkCode = codeFromLink();
+  if (linkCode) setTimeout(() => online(linkCode));
 
   const user = () => h('button', { class: 'btn chip', 'data-k': 'user', 'aria-label': T.home.account(account.state.username ?? T.guest), onclick: openAccount },
     icon('user'), h('span', { class: 'nm' }, account.state.username ?? T.guest));
@@ -74,6 +79,8 @@ export function mountMenu(start: (m: MatchStart) => void): () => void {
       h('nav', { class: 'modes' },
         h('button', { class: 'btn go', 'data-k': 'career', onclick: () => { stage = Math.min(n, RACERS.length - 1); spot = UNDER_SPOTS.findIndex((_, i) => night(i) > 0); if (spot < 0) spot = null; go(n || account.state.loading || localStorage.getItem(INTRO_KEY) ? { at: 'career' } : { at: 'intro', line: 0 }); } },
           h('span', {}, T.career, h('small', {}, account.state.loading ? T.home.loading : next ? T.home.stage(n + 1, RACERS.length, country(next.country)) : T.home.champion))),
+        h('button', { class: 'btn', 'data-k': 'online', onclick: () => online() },
+          h('span', {}, T.online.title, h('small', {}, T.online.homeNote))),
         h('button', { class: 'btn', 'data-k': 'pvp', onclick: () => go({ at: 'cars', racer: null }) },
           h('span', {}, T.home.two, h('small', {}, T.home.twoNote))),
         h('button', { class: 'btn', 'data-k': 'under', disabled: account.state.loading, onclick: () => { stage = Math.min(n, RACERS.length - 1); spot = place; go({ at: 'career' }); } },

@@ -25,6 +25,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Сервер сетевой игры (Cloudflare). Адрес публичный, не секрет.
+          VITE_NET_URL: https://car-duel-net.823e7d-pages.workers.dev
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

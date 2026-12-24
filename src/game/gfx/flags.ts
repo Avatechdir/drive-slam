@@ -21,4 +21,5 @@ const ART: Record<string, string> = {
   TR: `${bg('#e30a17')}<circle cx="13" cy="12" r="6" fill="#fff"/><circle cx="14.5" cy="12" r="4.8" fill="#e30a17"/><g transform="rotate(-90 21.2 12)">${star(21.2, 12, 3, '#fff')}</g>`,
 };
 
+export const hasFlag = (code: string) => code in ART;
 export const flagSvg = (code: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 24" aria-hidden="true">${ART[code]}</svg>`;

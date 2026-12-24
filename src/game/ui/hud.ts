@@ -27,7 +27,8 @@ export class Hud {
   private root = h('div', { class: 'ui hud' });
   private parts: Record<string, { key: string; el: HTMLElement | null }> = {};
 
-  constructor(private onPause: () => void) {
+  // exit — кнопка в углу выводит из игры (сетевая партия, где паузы нет), иначе ставит паузу.
+  constructor(private onPause: () => void, private exit = false) {
     since.clear();
     document.body.append(this.root);
   }
@@ -55,7 +56,7 @@ export class Hud {
       ? h('div', { class: `call ${s.call.team < 0 ? '' : `p${s.call.team + 1}`}`, role: 'status' }, h('b', {}, s.call.title), s.call.note) : null));
     const pads = s.cover ? [] : s.pads;
     this.part('pads', pads, () => h('div', {}, ...pads.map((p) => h('div', { class: `pad p${p.player + 1} ${p.on ? 'on' : ''}`, style: `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px` }, icon(p.dir < 0 ? 'left' : 'right')))));
-    this.part('pause', !!s.cover, () => (s.cover ? null : iconButton('pause', T.match.pause, this.onPause, 'pause')));
+    this.part('pause', !!s.cover, () => (s.cover ? null : (this.exit ? iconButton('close', T.online.exit, this.onPause, 'pause') : iconButton('pause', T.match.pause, this.onPause, 'pause'))));
     this.part('cover', s.cover && { ...s.cover, score: s.score, names: s.names, flags: s.flags }, () => (s.cover ? cover(s, s.cover) : null));
   }
 }
