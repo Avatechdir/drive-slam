@@ -16,6 +16,7 @@ const supabase = createClient('https://eonqtafobcaoplrvhrcv.supabase.co', 'sb_pu
 // Drive Slam живёт на том же адресе, что старый Car Duel, поэтому ключи свои (storage.ts), а прогресс гостя
 // при первом запуске копируется из старых ключей.
 const GUEST_KEY = storeKey('guest');
+const SOON = 'Вход скоро появится, пока можно играть гостем';
 // Стартовая сумма нового игрока. На сервере она же — default у progress.coins в supabase/migrations.
 export const START_COINS = 300;
 
@@ -276,6 +277,12 @@ class Account {
       supabase.from('matches').select('mode, won, my_score, their_score, racer, car, flag').eq('game', 'drive-slam').neq('mode', 'pvp').limit(5000),
     ]);
     const username = profile.data?.username ?? (session.user.user_metadata.username as string | undefined) ?? '…';
+    // Вход сохранился (например, из старого Car Duel на том же адресе), а база Drive Slam ещё не готова — играем гостем.
+    if (progress.error?.code === 'PGRST202') {
+      this.state = guestState(loadGuest());
+      this.emit();
+      return;
+    }
     const p = progress.data;
     // Без связи показываем имя и последний известный кошелёк.
     this.state = {
@@ -291,7 +298,15 @@ class Account {
   }
 
   // Регистрация: аккаунт, затем перенос гостевых монет (с банком серии), покупок, лестницы и матчей; гость обнуляется.
+  // Готова ли база Drive Slam (функции ds_*): до запуска общего скрипта входа нет, играем гостем.
+  // Без входа ds_me отвечает «нет прав» (функция есть) или PGRST202 «функция не найдена».
+  private async serverReady(): Promise<boolean> {
+    const { error } = await supabase.rpc('ds_me');
+    return error?.code !== 'PGRST202';
+  }
+
   async signUp(name: string, password: string): Promise<string | null> {
+    if (!(await this.serverReady())) return SOON;
     if (!NAME_RULE.test(name.trim())) return 'Имя: от 3 до 16 букв или цифр, можно _ и -';
     if (password.length < 6) return 'Пароль: не меньше 6 символов';
     const { data, error } = await supabase.auth.signUp({ email: nameToEmail(name), password, options: { data: { username: name.trim() } } });
@@ -313,6 +328,7 @@ class Account {
 
   async signIn(name: string, password: string): Promise<string | null> {
     if (!name.trim() || !password) return 'Введите имя и пароль';
+    if (!(await this.serverReady())) return SOON;
     const { error } = await supabase.auth.signInWithPassword({ email: nameToEmail(name), password });
     if (error) return authMessage(error);
     await this.refresh();
