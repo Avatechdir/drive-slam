@@ -5,7 +5,7 @@ import { account, onlineStats, sessionToken } from './account';
 import { closeAccount, openAccount, openOverlay } from './account-ui';
 import { icon } from './ui/dom';
 import { createRoom, myNick, NetGame, QuickSearch } from './net';
-import type { Livery } from './shopCatalog';
+import type { Helmet, Livery } from './shopCatalog';
 import { coinsText } from '../sim/money';
 import { T } from '../i18n';
 
@@ -58,7 +58,7 @@ export function openOnline(arena: string | null, onStart: (net: NetGame) => void
     document.head.append(st);
   }
   const s = account.state;
-  const hello = { car: s.car as CarId, look: { color: s.color, paint: s.paint as Livery | null }, arena, nick: myNick(s.username), token: null as string | null };
+  const hello = { car: s.car as CarId, look: { color: s.color, paint: s.paint as Livery | null, helmet: s.helmet as Helmet | null }, arena, nick: myNick(s.username), token: null as string | null };
   // Вошедший игрок: токен для сервера (рейтинг и ставки) и свой рейтинг.
   let rating = 1000, ratingLine = '';
   // Локальная проверка ставок с понарошечной базой (server/.dev.vars FAKE_DB): токен из localStorage.
