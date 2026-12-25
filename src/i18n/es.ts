@@ -157,6 +157,7 @@ export const es: Dict = {
     orCode: 'o entrar con el código de un amigo', codePlaceholder: 'CÓDIGO', join: 'Entrar', loginForMoney: 'Inicia sesión para jugar por dinero y ranking.', login: 'Iniciar sesión',
     car: (name) => `Coche: ${name}, el último elegido`, rating: (r, n) => `Ranking ${r} · ${n} partidas`,
     searching: 'Buscando rival', searchWait: 'Buscando un rival…', found: '¡Rival encontrado!', foundTitle: 'Rival encontrado', game: (code) => `Partida ${code}`,
+    firstMeet: 'Primer enfrentamiento', h2h: (a, b) => `Historial ${a} : ${b}`,
     creating: 'Creando…', connecting: 'Conectando…', waitingFoe: 'Esperando al rival…', cancel: 'Cancelar', invite: 'Envía el enlace a tu amigo o díctale el código:',
     share: 'Compartir enlace', copy: 'Copiar enlace', copied: 'Enlace copiado', shareText: (code) => `¿Jugamos a Drive Slam? Código ${code}`,
     foe: (nick, country) => `Rival: ${nick}${country ? ` · ${country}` : ''}`,

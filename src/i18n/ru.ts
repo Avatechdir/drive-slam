@@ -163,6 +163,7 @@ export const ru = {
     orCode: 'или войти по коду друга', codePlaceholder: 'КОД', join: 'Войти', loginForMoney: 'Войдите, чтобы играть на деньги и рейтинг.', login: 'Войти в аккаунт',
     car: (name: string) => `Машинка: ${name} — последняя выбранная`, rating: (r: number, n: number) => `Рейтинг ${r} · матчей ${n}`,
     searching: 'Поиск соперника', searchWait: 'Ищем соперника…', found: 'Соперник найден!', foundTitle: 'Соперник найден', game: (code: string) => `Игра ${code}`,
+    firstMeet: 'Первая встреча', h2h: (a: number, b: number) => `Личный счёт ${a} : ${b}`,
     creating: 'Создаём…', connecting: 'Подключаемся…', waitingFoe: 'Ждём соперника…', cancel: 'Отмена', invite: 'Отправьте другу ссылку или продиктуйте код:',
     share: 'Поделиться ссылкой', copy: 'Скопировать ссылку', copied: 'Ссылка скопирована', shareText: (code: string) => `Сыграем в Drive Slam? Код ${code}`,
     foe: (nick: string, country: string) => `Соперник: ${nick}${country ? ` · ${country}` : ''}`,

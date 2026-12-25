@@ -252,9 +252,20 @@ export class GameScene extends Phaser.Scene {
 
   // Итог рейтингового матча: монеты и рейтинг (их считает сервер).
   private resultShown = false;
+  // Личный счёт (свой слева): перед первым раундом и в итоге; во время боя его нет, чтобы не спутать со счётом матча.
+  private h2hBefore(): string {
+    const h = this.net?.start?.h2h;
+    return !h ? '' : h[0] + h[1] === 0 ? T.online.firstMeet : T.online.h2h(h[0], h[1]);
+  }
+
+  private h2hNote(): string {
+    const h = this.net?.h2h;
+    return h ? T.online.h2h(h[0], h[1]) : '';
+  }
+
   private netGains(): { gains: Gain[]; note: string } {
     const r = this.net?.result;
-    if (!r) return { gains: [], note: this.net?.start?.rated ? T.online.counting : '' };
+    if (!r) return { gains: [], note: this.net?.start?.rated ? T.online.counting : this.h2hNote() };
     if (!this.resultShown) {
       this.resultShown = true;
       void account.refresh(); // монеты в меню
@@ -262,12 +273,12 @@ export class GameScene extends Phaser.Scene {
     const gains: Gain[] = [];
     if (r.coinsDelta) gains.push({ label: r.coinsDelta > 0 ? T.online.winnings : T.online.stake, sum: r.coinsDelta }); // знак и «$» рисует табло
     gains.push({ label: T.online.ratingLine(r.rating, `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}`) });
-    return { gains, note: '' };
+    return { gains, note: this.h2hNote() };
   }
 
   private recordMatch() {
     const m = this.match;
-    if (this.net) return; // монеты сетевой партии считает сервер
+    if (this.net) return; // монеты и личный счёт сетевой партии считает сервер
     if (m.phase !== 'matchover' || this.matchRecorded) return;
     this.matchRecorded = true;
     this.recorded = false;
@@ -569,7 +580,7 @@ export class GameScene extends Phaser.Scene {
     const ps = this.net?.start?.profiles, foe = this.foe();
     // Перед первым раундом сетевой партии — кто соперник и откуда; дальше — строка связи.
     const netUnder = !this.net ? '' : m.phase === 'countdown' && foe && m.score[0] + m.score[1] === 0 && this.net.status === 'playing' && !this.net.peerAwayUntil
-      ? T.online.foe(foe.nick, foe.country ? countryName(foe.country) : '') : this.netLine();
+      ? [T.online.foe(foe.nick, foe.country ? countryName(foe.country) : ''), this.h2hBefore()].filter(Boolean).join(' · ') : this.netLine();
     this.hud.set({
       score: [m.score[0], m.score[1]], goal: m.scoreToWin,
       names: ps ? [ps[0]?.nick ?? T.teams[0], ps[1]?.nick ?? T.teams[1]] : bot ? [account.state.username ?? T.you, this.racer?.name ?? T.bot] : [T.teams[0], T.teams[1]],

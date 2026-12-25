@@ -37,6 +37,7 @@ export interface NetResult {
 
 export interface StartInfo {
   profiles: [NetProfile, NetProfile];
+  h2h?: [number, number] | null; // личный счёт с этим соперником до матча (свои победы, поражения); null — номера нет
   stake?: number; // ставка матча (0 — без ставки)
   rated?: boolean; // матч идёт в рейтинг
   seed: number;
@@ -69,6 +70,7 @@ export class NetGame {
   desync = false; // контрольные суммы разошлись (ошибка в коде, а не в связи)
   rematchAsked = false; // соперник нажал «Реванш»
   result: NetResult | null = null; // итог рейтингового матча от сервера
+  h2h: [number, number] | null = null; // личный счёт после матча (присылает сервер)
   rematchSent = false;
   onChange: () => void = () => {};
   onStart: (s: StartInfo) => void = () => {};
@@ -100,7 +102,7 @@ export class NetGame {
   private helloSent = false;
   private pingTimer: number;
 
-  constructor(readonly code: string, private hello: { car: CarId; look: Look; arena: string | null; nick: string; token?: string | null }) {
+  constructor(readonly code: string, private hello: { car: CarId; look: Look; arena: string | null; nick: string; token?: string | null; gid?: string | null }) {
     this.connect();
     this.pingTimer = window.setInterval(() => {
       this.ping();
@@ -219,6 +221,10 @@ export class NetGame {
         this.result = m as unknown as NetResult;
         this.onChange();
         break;
+      case 'h2h':
+        this.h2h = m.score as [number, number];
+        this.onChange();
+        break;
       case 'nocoins':
         this.set('error', 'nocoins');
         break;
@@ -253,6 +259,7 @@ export class NetGame {
     this.rematchAsked = false;
     this.rematchSent = false;
     this.result = null;
+    this.h2h = null;
     const foe = s.profiles?.[1 - s.you];
     if (foe) rememberOpponent(foe.nick);
     this.set('playing');
@@ -417,6 +424,21 @@ export function rememberOpponent(nick: string) {
 }
 
 
+// Постоянный номер игрока (выдаёт сервер, хранится на устройстве): по нему сервер ведёт личный счёт и турниры.
+export async function guestId(): Promise<string | null> {
+  const key = storeKey('gid');
+  const have = localStorage.getItem(key);
+  if (have) return have;
+  try {
+    const r = await fetch(`${NET_URL}/gid`, { method: 'POST' });
+    const gid = ((await r.json()) as { gid?: string }).gid ?? null;
+    if (gid) localStorage.setItem(key, gid);
+    return gid;
+  } catch {
+    return null;
+  }
+}
+
 // Название страны на языке игры: свои названия стран тура, остальные — у браузера.
 export function countryName(cc: string): string {
   if (!cc) return '';
@@ -436,7 +458,7 @@ export class QuickSearch {
   onError: () => void = () => {};
   private done = false;
 
-  constructor(profile: { nick: string; rating: number; stake: number; car: string }) {
+  constructor(profile: { nick: string; rating: number; stake: number; car: string; gid?: string | null }) {
     this.ws = new WebSocket(`${NET_URL.replace(/^http/, 'ws')}/quick`);
     this.ws.onopen = () => this.ws.send(JSON.stringify({ t: 'find', v: RULES_VERSION, profile, recent: recentOpponents() }));
     this.ws.onmessage = (e) => {

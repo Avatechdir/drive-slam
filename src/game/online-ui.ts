@@ -4,7 +4,7 @@ import { CARS, type CarId } from '../sim/cars';
 import { account, onlineStats, sessionToken } from './account';
 import { closeAccount, openAccount, openOverlay } from './account-ui';
 import { icon } from './ui/dom';
-import { createRoom, myNick, NetGame, QuickSearch, stakeOptions } from './net';
+import { createRoom, guestId, myNick, NetGame, QuickSearch, stakeOptions } from './net';
 import type { Helmet, Livery } from './shopCatalog';
 import { coinsText } from '../sim/money';
 import { T } from '../i18n';
@@ -58,7 +58,8 @@ export function openOnline(arena: string | null, onStart: (net: NetGame) => void
     document.head.append(st);
   }
   const s = account.state;
-  const hello = { car: s.car as CarId, look: { color: s.color, paint: s.paint as Livery | null, helmet: s.helmet as Helmet | null }, arena, nick: myNick(s.username), token: null as string | null };
+  const hello = { car: s.car as CarId, look: { color: s.color, paint: s.paint as Livery | null, helmet: s.helmet as Helmet | null }, arena, nick: myNick(s.username), token: null as string | null, gid: null as string | null };
+  void guestId().then((g) => (hello.gid = g));
   // Вошедший игрок: токен для сервера (рейтинг и ставки) и свой рейтинг.
   let rating = 1000, ratingLine = '';
   // Локальная проверка ставок с понарошечной базой (server/.dev.vars FAKE_DB): токен из localStorage.
@@ -154,7 +155,7 @@ export function openOnline(arena: string | null, onStart: (net: NetGame) => void
       const sec = Math.floor((Date.now() - t0) / 1000);
       timer.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     }, 250);
-    search = new QuickSearch({ nick: hello.nick, rating, stake: s.username ? stakeChoice : 0, car: hello.car });
+    search = new QuickSearch({ nick: hello.nick, rating, stake: s.username ? stakeChoice : 0, car: hello.car, gid: hello.gid });
     search.onMatch = (code) => {
       clearInterval(tick);
       search = null;
