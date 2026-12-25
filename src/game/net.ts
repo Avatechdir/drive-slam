@@ -40,6 +40,8 @@ export interface StartInfo {
   h2h?: [number, number] | null; // личный счёт с этим соперником до матча (свои победы, поражения); null — номера нет
   stake?: number; // ставка матча (0 — без ставки)
   rated?: boolean; // матч идёт в рейтинг
+  goal?: number; // до скольких побед (матч быстрого турнира; иначе обычные правила)
+  cup?: boolean; // матч быстрого турнира: реванша нет, итог уходит в сетку
   seed: number;
   you: number; // 0 — красный (создал игру), 1 — синий
   cars: [CarId, CarId];
@@ -436,6 +438,20 @@ export async function guestId(): Promise<string | null> {
     return gid;
   } catch {
     return null;
+  }
+}
+
+// Быстрые турниры (docs/events.md): все действия одним запросом. Ответы — как в server/src/cups.ts (view):
+// state → { cups }, enter { me: { nick, country, stage, car } } → { run }, pick { car } → { run }, play → { code } (комната
+// турнирного матча: дальше new NetGame(code, hello)), retry / giveup → { run }, claim → { prize } (один раз), frequent → { list }.
+export async function cupApi(op: string, cup: string | null, extra: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const gid = await guestId();
+  if (!gid) return { error: 'noconn' };
+  try {
+    const r = await fetch(`${NET_URL}/cup`, { method: 'POST', body: JSON.stringify({ gid, op, cup, ...extra }) });
+    return (await r.json()) as Record<string, unknown>;
+  } catch {
+    return { error: 'noconn' };
   }
 }
 

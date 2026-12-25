@@ -111,6 +111,7 @@ export class GameScene extends Phaser.Scene {
     this.match = new Match(this.mode, r ? r.level : this.level, r ? r.arena : this.onlyArena, this.carIds, r ? { temper: r.temper, power: r.power, pro: r.pro, mistakes: r.mistakes } : {}, this.net?.start?.seed);
     const net = this.net;
     if (net) {
+      if (net.start?.goal) this.match.scoreToWin = net.start.goal; // турнир: до 3 или до 5 побед
       this.match = net.attach(this.match); // показывается копия, подтверждённую партию ведёт net
       net.onStart = () => this.scene.restart({ mode: 'pvp', net } satisfies MatchStart); // реванш: новая партия с новым зерном
     }
