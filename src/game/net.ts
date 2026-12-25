@@ -16,6 +16,9 @@ import { storeKey } from './storage';
 // (тестовая выкладка игры вместе с сервером) обращается к своему же адресу.
 const PROD_URL = 'https://car-duel-net.avatechdir.workers.dev'; // уточнить после первой выкладки
 const env = import.meta.env.VITE_NET_URL as string | undefined;
+// Версия правил игры (src/sim): сервер не сводит игроков с разными правилами. Менять вместе с сервером.
+const RULES_VERSION = 2;
+
 export const NET_URL: string = env === 'same' ? location.origin
   : env ?? (import.meta.env.DEV ? `http://${location.hostname}:8787` : PROD_URL);
 
@@ -120,7 +123,7 @@ export class NetGame {
     const ws = (this.ws = new WebSocket(`${NET_URL.replace(/^http/, 'ws')}/room/${this.code}`));
     ws.onopen = () => {
       // Возврат в матч: сразу привет с ключом, без замеров связи.
-      if (this.status === 'reconnecting') this.send({ t: 'hello', ...this.hello, rtt: this.rtt, resume: this.rid });
+      if (this.status === 'reconnecting') this.send({ t: 'hello', v: RULES_VERSION, ...this.hello, rtt: this.rtt, resume: this.rid });
       else this.ping();
     };
     ws.onmessage = (e) => {
@@ -172,7 +175,7 @@ export class NetGame {
         // Привет с замером связи — после трёх замеров: по нему сервер выбирает задержку ввода.
         if (!this.helloSent && this.pings.length >= 3) {
           this.helloSent = true;
-          this.send({ t: 'hello', ...this.hello, rtt: this.rtt });
+          this.send({ t: 'hello', v: RULES_VERSION, ...this.hello, rtt: this.rtt });
         }
         break;
       }
@@ -435,7 +438,7 @@ export class QuickSearch {
 
   constructor(profile: { nick: string; rating: number; stake: number; car: string }) {
     this.ws = new WebSocket(`${NET_URL.replace(/^http/, 'ws')}/quick`);
-    this.ws.onopen = () => this.ws.send(JSON.stringify({ t: 'find', profile, recent: recentOpponents() }));
+    this.ws.onopen = () => this.ws.send(JSON.stringify({ t: 'find', v: RULES_VERSION, profile, recent: recentOpponents() }));
     this.ws.onmessage = (e) => {
       const m = JSON.parse(String(e.data)) as { t: string; code?: string };
       this.done = true;
