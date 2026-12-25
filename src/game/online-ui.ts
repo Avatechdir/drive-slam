@@ -4,7 +4,7 @@ import { CARS, type CarId } from '../sim/cars';
 import { account, onlineStats, sessionToken } from './account';
 import { closeAccount, openAccount, openOverlay } from './account-ui';
 import { icon } from './ui/dom';
-import { createRoom, myNick, NetGame, QuickSearch } from './net';
+import { createRoom, myNick, NetGame, QuickSearch, stakeOptions } from './net';
 import type { Helmet, Livery } from './shopCatalog';
 import { coinsText } from '../sim/money';
 import { T } from '../i18n';
@@ -68,7 +68,7 @@ export function openOnline(arena: string | null, onStart: (net: NetGame) => void
     if (!st) return;
     rating = st.rating;
     ratingLine = T.online.rating(st.rating, st.played);
-    box.querySelector('.rating')?.replaceChildren(ratingLine);
+    if (box.querySelector('.stakes')) menu(); // кнопки ставок зависят от лиги рейтинга
   });
   const box = document.createElement('div');
   box.className = 'box';
@@ -171,13 +171,14 @@ export function openOnline(arena: string | null, onStart: (net: NetGame) => void
   // err — код ошибки (T.online.errors).
   const menu = (err = '') => {
     const errText = err ? T.online.errors[err as keyof typeof T.online.errors] ?? err : '';
-    if (account.state.coins < stakeChoice) stakeChoice = 0;
+    // Ставка — из набора своей лиги и не больше половины кошелька.
+    if (account.state.coins < 2 * stakeChoice || !stakeOptions(rating).includes(stakeChoice)) stakeChoice = 0;
     // На низком экране (телефон боком) — две колонки: поиск слева, игра с другом справа.
     box.classList.add('two');
     box.innerHTML = `<button class="x" aria-label="${T.close}"></button><h2>${T.online.title}</h2>
       <div>
       <small>${T.online.stakeNote}</small>
-      <div class="tabs stakes">${[0, 50, 100, 200].map((v) => `<button data-v="${v}" ${!s.username && v || account.state.coins < v ? 'disabled' : ''} class="${v === (s.username ? stakeChoice : 0) ? 'on' : ''}">${v ? coinsText(v) : T.online.stakeNone}</button>`).join('')}</div>
+      <div class="tabs stakes">${stakeOptions(rating).map((v) => `<button data-v="${v}" ${!s.username && v || account.state.coins < 2 * v ? 'disabled' : ''} class="${v === (s.username ? stakeChoice : 0) ? 'on' : ''}">${v ? coinsText(v) : T.online.stakeNone}</button>`).join('')}</div>
       <button class="btn go quick">${T.online.quick}</button>
       <p class="err" role="alert">${errText}</p>
       ${s.username ? `<p class="rating">${ratingLine}</p>` : `<p>${T.online.loginForMoney}</p><button class="btn link login">${T.online.login}</button>`}

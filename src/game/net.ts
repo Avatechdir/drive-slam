@@ -386,6 +386,13 @@ export class NetGame {
 }
 
 
+// Ставки быстрого поиска по лиге рейтинга (docs/events.md «Рост сумм»); 0 — без ставки. Ставка не больше половины кошелька.
+// Те же числа — на сервере (server/src/economy.ts, stakeOptions).
+export function stakeOptions(rating: number): number[] {
+  const sets = rating < 1100 ? [10, 25, 50] : rating < 1250 ? [100, 250, 500] : rating < 1400 ? [1000, 2500, 5000] : [2500, 5000, 10000];
+  return [0, ...sets];
+}
+
 // Ник в сетевой игре: имя аккаунта, у гостя — «Гость» с постоянным номером.
 export function myNick(username: string | null): string {
   if (username) return username;
