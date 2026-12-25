@@ -23,7 +23,7 @@ import { Hud, type Gain, type HudButton, type HudState } from './ui/hud';
 import { account, coinsText, type MatchResult, type UnderResult } from './account';
 import { toast } from './account-ui';
 import { arenaName, itemName, placeName, T } from '../i18n';
-import { countryName, type NetGame } from './net';
+import { countryName, rememberResult, type NetGame } from './net';
 
 interface Btn { player: number; dir: number; x: number; y: number; w: number; h: number }
 
@@ -267,7 +267,15 @@ export class GameScene extends Phaser.Scene {
 
   private recordMatch() {
     const m = this.match;
-    if (this.net) return; // монеты сетевой партии считает сервер
+    if (this.net) {
+      // Монеты сетевой партии считает сервер; здесь — только счёт личных встреч.
+      const foe = this.foe(), you = this.net.start?.you;
+      if (m.phase === 'matchover' && !this.matchRecorded && foe && you !== undefined) {
+        this.matchRecorded = true;
+        rememberResult(foe.nick, m.score[you] > m.score[1 - you]);
+      }
+      return;
+    }
     if (m.phase !== 'matchover' || this.matchRecorded) return;
     this.matchRecorded = true;
     this.recorded = false;

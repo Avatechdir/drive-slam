@@ -414,6 +414,24 @@ export function rememberOpponent(nick: string) {
 }
 
 
+// Счёт личных встреч с соперниками по нику (у гостя — на устройстве): {ник: [побед, поражений, когда последний раз]}.
+// Как его показывать и как часто сводить со знакомыми, распишет гейм-дизайнер (docs/events.md).
+export type HeadToHead = Record<string, [number, number, number]>;
+export function headToHead(): HeadToHead {
+  try {
+    return JSON.parse(localStorage.getItem(storeKey('h2h')) ?? '{}') as HeadToHead;
+  } catch {
+    return {};
+  }
+}
+export function rememberResult(nick: string, won: boolean) {
+  const all = headToHead(), [w, l] = all[nick] ?? [0, 0, 0];
+  all[nick] = [w + (won ? 1 : 0), l + (won ? 0 : 1), Date.now()];
+  // Хранить не больше 200 последних соперников.
+  const keep = Object.entries(all).sort((a, b) => b[1][2] - a[1][2]).slice(0, 200);
+  localStorage.setItem(storeKey('h2h'), JSON.stringify(Object.fromEntries(keep)));
+}
+
 // Название страны на языке игры: свои названия стран тура, остальные — у браузера.
 export function countryName(cc: string): string {
   if (!cc) return '';
