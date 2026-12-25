@@ -6,7 +6,7 @@ import type { BotLevel } from '../sim/config';
 import { COLORS, PAINTS, priceOf } from './shopCatalog';
 import { type CarId } from '../sim/cars';
 import { unlockStage, unlockedCars } from '../sim/career';
-import { CAR_SHOP, HELMETS, MIGRATE_X, STAGE_PRIZE, START_COINS as START, matchPay, type HelmetItem } from '../sim/economy';
+import { CAR_SHOP, HELMETS, MIGRATE_X, STARTER_HELMET, STAGE_PRIZE, START_COINS as START, matchPay, type HelmetItem } from '../sim/economy';
 import { RACERS } from '../sim/racers';
 import { coinsText } from '../sim/money';
 import { country, placeName, T, lockedCar } from '../i18n';
@@ -52,7 +52,7 @@ interface Wallet { coins: number; owned: string[]; car: string; color: string | 
 // night — точки подполья, где подряд сорван банк ×8 (проигрыш или забранный раньше банк обнуляют).
 export interface Hits { total: number; above: number; stages: number[]; water: number; sweeps: number[]; stageCars: (string | null)[]; sky: boolean; night: string[] }
 const NO_HITS: Hits = { total: 0, above: 0, stages: [], water: 0, sweeps: [], stageCars: [], sky: false, night: [] };
-interface Guest extends Wallet { bonusDay: string | null; lastMatchAt: number; matches: GuestMatch[]; careerMigrated?: boolean; economy2?: boolean; hits: Hits }
+interface Guest extends Wallet { bonusDay: string | null; lastMatchAt: number; matches: GuestMatch[]; careerMigrated?: boolean; economy2?: boolean; helmets2?: boolean; hits: Hits }
 
 export interface AccountState extends Wallet {
   username: string | null; // null — гость
@@ -95,19 +95,23 @@ export function matchReward(mode: MatchMode, level: BotLevel, my: number, their:
 }
 
 function freshGuest(): Guest {
-  return { coins: START_COINS, owned: ['zhuk'], car: 'zhuk', color: null, paint: null, helmet: null, ladder: 0, streak: { wins: 0, sum: 0, open: false },
-    under: { ...NO_UNDER }, hits: { ...NO_HITS }, bonusDay: null, lastMatchAt: 0, matches: [], economy2: true };
+  return { coins: START_COINS, owned: ['zhuk', STARTER_HELMET], car: 'zhuk', color: null, paint: null, helmet: STARTER_HELMET, ladder: 0, streak: { wins: 0, sum: 0, open: false },
+    under: { ...NO_UNDER }, hits: { ...NO_HITS }, bonusDay: null, lastMatchAt: 0, matches: [], economy2: true, helmets2: true };
 }
 
 function loadGuest(): Guest {
   let g: Guest;
   try {
     const saved = localStorage.getItem(GUEST_KEY);
-    g = saved ? { ...freshGuest(), economy2: false, ...JSON.parse(saved) } : freshGuest(); // сохранённый без отметки — прежний гость
+    g = saved ? { ...freshGuest(), economy2: false, helmets2: false, ...JSON.parse(saved) } : freshGuest(); // сохранённый без отметки — прежний гость
   } catch {
     g = freshGuest();
   }
   g.hits = { ...NO_HITS, ...g.hits };
+  // Прежний гость: гладкий шлем у него уже был, стартовый добавляется; ничего не отбираем (как ds_row на сервере).
+  if (!g.helmets2) { g.owned = [...g.owned, ...['plain', STARTER_HELMET].filter((x) => !g.owned.includes(x))]; g.helmets2 = true; }
+  // «Эндуро» заменил «Мотокросс»: заработанный шлем переходит в новый (как на сервере).
+  if (g.owned.includes('cross')) { g.owned = g.owned.map((x) => (x === 'cross' ? 'enduro' : x)); if (g.helmet === 'cross') g.helmet = 'enduro'; }
   // Один раз — перенос в новую экономику (как ds_row на сервере): машинки за пройденные этапы бесплатно;
   // деньги и незакрытый банк ×5, а кто не сыграл ни одного матча и ничего не купил — начинает с $20.
   if (!g.economy2) {
@@ -180,7 +184,9 @@ export function helmetGoal(id: string, st: AccountState): [number, number] | nul
   if (!x || x.stage !== undefined) return null;
   const pairs: [number | undefined, number][] = [[x.hits, h.total], [x.above, h.above], [x.stages, h.stages.length], [x.water, h.water], [x.sweeps, h.sweeps.length], [x.wins, st.stats.wins]];
   for (const [of, have] of pairs) if (of !== undefined) return [Math.min(have, of), of];
-  if (x.rookieTour) return [h.stageCars.slice(0, 10).filter((c) => c === 'zhuk').length, 10];
+  if (x.tour !== undefined) return [Math.min(st.ladder, x.tour), x.tour];
+  if (x.starter) return [1, 1];
+  if (x.rookieTour) return [Math.min(st.stats.rookie, 10), 10];
   if (x.nightRun) return [h.night.length, 3];
   return [h.sky ? 1 : 0, 1];
 }
@@ -192,11 +198,11 @@ export function itemLock(id: string, st: { ladder: number; owned: string[] }): {
   return stage !== undefined && st.ladder <= stage ? { stage } : null;
 }
 
-// Условие шлема выполнено (wins — победы в матчах).
-export function helmetEarned(x: HelmetItem, h: Hits, wins: number): boolean {
-  return (x.hits !== undefined && h.total >= x.hits) || (x.above !== undefined && h.above >= x.above) || (x.stages !== undefined && h.stages.length >= x.stages)
+// Условие шлема выполнено (wins — победы в матчах, rookie — этапы тура, где хоть раз выиграл на Rookie: Пионер, как «Старая школа»).
+export function helmetEarned(x: HelmetItem, h: Hits, wins: number, rookie: number, ladder: number): boolean {
+  return (x.tour !== undefined && ladder >= x.tour) || (x.hits !== undefined && h.total >= x.hits) || (x.above !== undefined && h.above >= x.above) || (x.stages !== undefined && h.stages.length >= x.stages)
     || (x.water !== undefined && h.water >= x.water) || (x.sweeps !== undefined && h.sweeps.length >= x.sweeps) || (x.wins !== undefined && wins >= x.wins)
-    || (!!x.rookieTour && h.stageCars.length >= 10 && h.stageCars.slice(0, 10).every((c) => c === 'zhuk'))
+    || (!!x.rookieTour && rookie >= 10)
     || (!!x.skyFive && h.sky) || (!!x.nightRun && h.night.length >= 3);
 }
 
@@ -206,7 +212,7 @@ function grantEarned(g: Guest): string[] {
   const want = [
     st.wins >= 10 && 'debut', st.wins >= 100 && 'veteran', st.zero >= 5 && 'zero', st.rookie >= 10 && 'oldschool', st.countries >= 10 && 'passport',
     g.under.total >= 10 && 'neon', g.under.jackpots >= 5 && 'jackpot',
-    ...HELMETS.map((x) => x.stage === undefined && helmetEarned(x, g.hits, st.wins) && x.id),
+    ...HELMETS.map((x) => x.stage === undefined && helmetEarned(x, g.hits, st.wins, st.rookie, g.ladder) && x.id),
   ].filter((x): x is string => !!x && !g.owned.includes(x));
   g.owned = [...g.owned, ...want];
   return want;
@@ -414,9 +420,9 @@ class Account {
   }
 
   // Выбор машинки, цвета и раскраски из своего (null — цвет команды / родная раскраска).
-  // helmet — шлем отдельно от скина машинки (null — гладкий в цвет машинки); не передан — прежний.
+  // helmet — шлем отдельно от скина машинки (null — гладкий в цвет машинки, если он есть: 'plain' в owned); не передан — прежний.
   async equip(car: string, color: string | null, paint: string | null, helmet: string | null = this.state.helmet): Promise<string | null> {
-    if (helmet !== null && !this.state.owned.includes(helmet)) helmet = null;
+    if (!this.state.owned.includes(helmet ?? 'plain')) helmet = this.state.helmet; // гладкий (null) — тоже только свой
     if (this.guest) {
       this.withGuest((g) => Object.assign(g, { car, color, paint, helmet }));
       return null;

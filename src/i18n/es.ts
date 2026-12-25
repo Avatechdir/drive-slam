@@ -50,7 +50,7 @@ export const es: Dict = {
     close: 'Cerrar la tienda', tabs: { car: 'Coches', color: 'Color', paint: 'Diseños', helmet: 'Cascos' }, groups: { classic: 'Clásicos', tour: 'Gira mundial', night: 'Clandestinas', merit: 'Méritos', hits: 'Por golpes al casco', form: 'Formas especiales' },
     done: (n, all) => `Llevas ${n} de ${all}`, price: (sum) => `Precio ${sum}`, need: (what) => `Meta: ${what}`, award: (what) => `Premio: ${what}`,
     beat: (who) => `Vence a ${who}`, short: (sum) => `Te faltan ${sum}`, buy: (sum) => `Comprar por ${sum}`,
-    worn: 'En uso', bought: 'Comprado', wear: 'Usar', wornTag: 'en uso', have: 'tuyo', trophy: 'trofeo', team: 'De equipo', native: 'De serie', plain: 'Liso', soon: 'pronto',
+    worn: 'En uso', bought: 'Comprado', wear: 'Usar', wornTag: 'en uso', have: 'tuyo', trophy: 'trofeo', team: 'De equipo', native: 'De serie', soon: 'pronto',
     passStage: (n, country) => `Supera la etapa ${n}: ${country}`, winAt: (place) => `Gana de noche: ${place}`, winAny: 'Gana un duelo clandestino', underTag: 'de noche', withRating: 'Llegará con la clasificación',
     notYet: 'Aún no está a la venta', noMoney: 'No tienes suficiente dinero', failed: 'La compra falló, inténtalo otra vez',
   },
@@ -78,13 +78,15 @@ export const es: Dict = {
     stripes: 'Rayas', check: 'Ajedrez', bolt: 'Rayo', fire: 'Fuego', retro: 'Retro', hex: 'Panal', splash: 'Salpicón', shards: 'Esquirlas', champion: 'Gran Premio',
     wave: 'Ola', lava: 'Lava', toucan: 'Tucán', reef: 'Arrecife', frost: 'Escarcha', deco: 'Art déco', tulip: 'Tulipán', sweater: 'Suéter', dunes: 'Dunas', stadium: 'Estadio', lotus: 'Loto', tile: 'Azulejo', graffiti: 'Grafiti',
     debut: 'Debut', zero: 'Cero', veteran: 'Veterano', oldschool: 'Vieja escuela', passport: 'Pasaporte', neon: 'Neón', jackpot: 'Botín', pennant: 'Banderín', predator: 'Depredador', comet: 'Cometa', aurora: 'Aurora',
-    mohawk: 'Cresta', half: 'Mitades', rays: 'Destellos', feathers: 'Plumas', crown: 'Corona', target: 'Diana', crack: 'Grieta', skull: 'Calavera', falcon: 'Halcón', globe: 'Planeta', pioneer: 'Pionero', cross: 'Motocross', gladiator: 'Gladiador', shark: 'Tiburón', astro: 'Astronauta', oldtimer: 'Clásico',
+    mohawk: 'Cresta', half: 'Mitades', rays: 'Destellos', feathers: 'Plumas', crown: 'Corona', target: 'Diana', crack: 'Grieta', skull: 'Calavera', falcon: 'Halcón', globe: 'Planeta', plain: 'Liso', pioneer: 'Pionero', 'pioneer-gold': 'Pionero de oro', enduro: 'Enduro', biker: 'Motero', cafe: 'Café racer', scrambler: 'Scrambler', gladiator: 'Gladiador', shark: 'Tiburón', astro: 'Astronauta', oldtimer: 'Clásico', 'oldtimer-gold': 'Clásico de oro',
+    equator: 'Ecuador', deuce: 'Doble', diagonal: 'Diagonal', wedge: 'Cuña', shadow: 'Sombra', ladder: 'Escalera', nightshift: 'Turno noche', dirt: 'Barro', fivebars: 'Cinco rayas', comeback: 'Remontada', cup: 'Copa',
   },
   earned: {
     debut: '10 victorias', zero: 'ganar 5:0 en cinco etapas distintas', veteran: '100 victorias', oldschool: 'las diez etapas con el Rookie', passport: 'vencer a rivales de 10 países',
     neon: 'ganar 10 duelos de noche', jackpot: 'ganar cinco veces el bote ×8', pennant: 'liga nacional', predator: 'liga continental', comet: 'liga mundial', aurora: 'top 8 de la temporada 1',
     target: '25 golpes al casco', crack: '100 golpes al casco', skull: '300 golpes al casco', falcon: '50 golpes desde arriba', globe: 'un golpe al casco en cada etapa',
-    pioneer: 'toda la gira con el Rookie', cross: 'ganar 5:0, todo desde arriba', gladiator: '×8 en tres sitios seguidos', shark: '25 rivales caídos al agua', astro: 'ganar 5:0 en cada etapa', oldtimer: '250 victorias',
+    pioneer: 'cada etapa con el Rookie', 'pioneer-gold': 'cada etapa con el Rookie', enduro: 'ganar 5:0, todo desde arriba', gladiator: '×8 en tres sitios seguidos', shark: '25 rivales caídos al agua', astro: 'ganar 5:0 en cada etapa', oldtimer: '250 victorias', 'oldtimer-gold': '250 victorias',
+    dirt: '25 victorias', fivebars: '5 victorias seguidas (6–10)', comeback: 'ganar tras ir 0:3', cup: 'ganar la final de la gira',
   },
 
   intro: [

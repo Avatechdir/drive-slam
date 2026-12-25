@@ -95,6 +95,7 @@ export function priceOf(item: string): number {
 // Внешний вид машинки игрока в матче.
 // Шлем: рисунок на обычном или своя форма (вторая строка); основа всегда командного цвета. Нет поля или null — обычный гоночный.
 export type Helmet = 'mohawk' | 'half' | 'rays' | 'feathers' | 'crown' | 'target' | 'crack' | 'skull' | 'falcon' | 'globe'
-  | 'oldtimer' | 'cross' | 'gladiator' | 'shark' | 'astro' | 'pioneer';
+  | 'oldtimer' | 'pioneer' | 'pioneer-gold' | 'biker' | 'cafe' | 'scrambler' | 'enduro' | 'gladiator' | 'shark' | 'astro'
+  | 'oldtimer-gold'; // не нарисован: нужен, только если стартовым шлемом станет «Ретро»
 export interface Look { color: string | null; paint: Livery | null; helmet?: Helmet | null }
 export const TEAM_LOOK: Look = { color: null, paint: null };

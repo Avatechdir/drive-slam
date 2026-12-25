@@ -50,7 +50,7 @@ export const en: Dict = {
     close: 'Close the shop', tabs: { car: 'Cars', color: 'Color', paint: 'Skins', helmet: 'Helmets' }, groups: { classic: 'Classic', tour: 'World Tour', night: 'Underground', merit: 'Achievements', hits: 'For helmet hits', form: 'Special shapes' },
     done: (n, all) => `${n} of ${all} done`, price: (sum) => `Price ${sum}`, need: (what) => `Goal: ${what}`, award: (what) => `Reward: ${what}`,
     beat: (who) => `Beat ${who}`, short: (sum) => `You need ${sum} more`, buy: (sum) => `Buy for ${sum}`,
-    worn: 'In use', bought: 'Bought', wear: 'Use', wornTag: 'in use', have: 'owned', trophy: 'trophy', team: 'Team', native: 'Stock', plain: 'Plain', soon: 'soon',
+    worn: 'In use', bought: 'Bought', wear: 'Use', wornTag: 'in use', have: 'owned', trophy: 'trophy', team: 'Team', native: 'Stock', soon: 'soon',
     passStage: (n, country) => `Clear stage ${n}: ${country}`, winAt: (place) => `Win underground: ${place}`, winAny: 'Win an underground duel', underTag: 'underground', withRating: 'Coming with ranked play',
     notYet: 'Not for sale yet', noMoney: 'Not enough money', failed: 'The purchase failed, try again',
   },
@@ -78,13 +78,15 @@ export const en: Dict = {
     stripes: 'Stripes', check: 'Checkers', bolt: 'Lightning', fire: 'Fire', retro: 'Retro', hex: 'Honeycomb', splash: 'Splash', shards: 'Shards', champion: 'Grand Prix',
     wave: 'Wave', lava: 'Lava', toucan: 'Toucan', reef: 'Reef', frost: 'Frost', deco: 'Art Deco', tulip: 'Tulip', sweater: 'Sweater', dunes: 'Dunes', stadium: 'Stadium', lotus: 'Lotus', tile: 'Mosaic', graffiti: 'Graffiti',
     debut: 'Debut', zero: 'Zero', veteran: 'Veteran', oldschool: 'Old School', passport: 'Passport', neon: 'Neon', jackpot: 'Jackpot', pennant: 'Pennant', predator: 'Predator', comet: 'Comet', aurora: 'Aurora',
-    mohawk: 'Mohawk', half: 'Split', rays: 'Rays', feathers: 'Feathers', crown: 'Crown', target: 'Bullseye', crack: 'Crack', skull: 'Skull', falcon: 'Falcon', globe: 'Globe', pioneer: 'Pioneer', cross: 'Motocross', gladiator: 'Gladiator', shark: 'Shark', astro: 'Astronaut', oldtimer: 'Vintage',
+    mohawk: 'Mohawk', half: 'Split', rays: 'Rays', feathers: 'Feathers', crown: 'Crown', target: 'Bullseye', crack: 'Crack', skull: 'Skull', falcon: 'Falcon', globe: 'Globe', plain: 'Plain', pioneer: 'Pioneer', 'pioneer-gold': 'Gold Pioneer', enduro: 'Enduro', biker: 'Biker', cafe: 'Café Racer', scrambler: 'Scrambler', gladiator: 'Gladiator', shark: 'Shark', astro: 'Astronaut', oldtimer: 'Vintage', 'oldtimer-gold': 'Gold Vintage',
+    equator: 'Equator', deuce: 'Deuce', diagonal: 'Diagonal', wedge: 'Wedge', shadow: 'Shadow', ladder: 'Ladder', nightshift: 'Night Shift', dirt: 'Dirt', fivebars: 'Five Bars', comeback: 'Comeback', cup: 'Trophy',
   },
   earned: {
     debut: '10 wins', zero: '5:0 wins on five different stages', veteran: '100 wins', oldschool: 'all ten stages in the Rookie', passport: 'beat rivals from 10 countries',
     neon: '10 wins in underground duels', jackpot: 'hit the ×8 jackpot five times', pennant: 'national league', predator: 'continental league', comet: 'world league', aurora: 'season one final eight',
     target: '25 helmet hits', crack: '100 helmet hits', skull: '300 helmet hits', falcon: '50 hits from above', globe: 'a helmet hit on every tour stage',
-    pioneer: 'the whole tour in the Rookie', cross: 'a 5:0 win, every hit from above', gladiator: '×8 at three spots in a row', shark: '25 rivals lost to the water', astro: 'a 5:0 win on every tour stage', oldtimer: '250 wins',
+    pioneer: 'every stage in the Rookie', 'pioneer-gold': 'every stage in the Rookie', enduro: 'a 5:0 win, every hit from above', gladiator: '×8 at three spots in a row', shark: '25 rivals lost to the water', astro: 'a 5:0 win on every tour stage', oldtimer: '250 wins', 'oldtimer-gold': '250 wins',
+    dirt: '25 wins', fivebars: '5 wins in a row from stage 6', comeback: 'a win from 0:3 down', cup: 'a win in the tour final',
   },
 
   intro: [

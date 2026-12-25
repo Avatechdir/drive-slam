@@ -7,7 +7,7 @@ import { Body, Chain, Contact, Polygon, RevoluteJoint, Vec2, World } from 'planc
 import { Arena, buildArenas, SEESAW } from './arenas';
 import { deepClone } from './clone';
 import { Bot } from './bot';
-import { Car, PartState, Tag } from './car';
+import { Car, helmetPoints, PartState, Tag } from './car';
 import { CARS, type CarId } from './cars';
 import type { Temper } from './racers';
 import { BOT_LEVELS, BotLevel, Motor, PLAYER_MOTOR, RULES, WORLD } from './config';
@@ -272,7 +272,9 @@ export class Match {
     const v = this.arena.view;
     for (const car of this.cars) {
       const p = car.head.getPosition();
-      const depth = this.waterY - (p.y - car.spec.headH / 2);
+      // Вода забирает, когда шлем ушёл под воду целиком: верхняя точка шлема ниже линии воды при любом наклоне (правило пользователя).
+      const top = Math.max(...helmetPoints(car.spec.headW, car.spec.headH).map((q) => car.head.getWorldPoint(Vec2(q.x, q.y)).y));
+      const depth = this.waterY - top;
       if (depth > 0) this.pendingDeaths.push({ car: car.id, reason: 'вода', depth });
       const m = car.spec.headW;
       if (p.x < v.x0 - m || p.x > v.x1 + m || p.y < v.y0 - m || p.y > v.y1 + m) this.pendingDeaths.push({ car: car.id, reason: 'за экраном' });

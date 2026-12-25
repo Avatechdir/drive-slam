@@ -16,7 +16,7 @@ export const CAR_META = (meta as unknown as { cars: Record<CarId, CarMeta> }).ca
 
 export const TEAM_PAINT = ['#cf2417', '#1c55d4'];
 
-const HELMETS: Helmet[] = ['mohawk', 'half', 'rays', 'feathers', 'crown', 'target', 'crack', 'skull', 'falcon', 'globe', 'oldtimer', 'cross', 'gladiator', 'shark', 'astro', 'pioneer'];
+const HELMETS: Helmet[] = ['mohawk', 'half', 'rays', 'feathers', 'crown', 'target', 'crack', 'skull', 'falcon', 'globe', 'oldtimer', 'pioneer', 'pioneer-gold', 'biker', 'cafe', 'scrambler', 'enduro', 'gladiator', 'shark', 'astro'];
 
 const images = new Map<string, HTMLImageElement>();
 let ready: Promise<void> | null = null;

@@ -14,7 +14,7 @@ export const TEAM = {
 
 // Две волны: дальняя позади машинок, ближняя прозрачная поверх них — утонувшее видно сквозь толщу.
 const surface = (wy: number, x: number, t: number, near: boolean) => near
-  ? wy + 0.09 * Math.sin(x * 1.1 + t * 1.9) + 0.045 * Math.sin(x * 2.7 - t * 2.6)
+  ? wy + 0.007 * Math.sin(x * 1.1 + t * 1.9) + 0.003 * Math.sin(x * 2.7 - t * 2.6) // почти ровная: по этой линии считается, ушёл ли шлем под воду
   : wy + 0.2 + 0.1 * Math.sin(x * 0.8 - t * 1.5) + 0.04 * Math.sin(x * 2.1 + t * 2.2);
 
 export function drawWater(g: G, tx: Tx, wy: number, v: Arena['view'], t: number, H: number, th: Theme, near: boolean) {

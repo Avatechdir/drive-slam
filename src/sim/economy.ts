@@ -27,9 +27,10 @@ export const CAR_SHOP: Record<CarId, { price: number; stage: number }> = {
 
 // Шлемы (docs/skins.md «Шлемы»): рисунок отдельно от скина машинки, зона касания одна. За деньги — после этапа (stage);
 // остальные купить нельзя, условие — одно из полей ниже. Шлем «Ретро» зовётся oldtimer: id 'retro' занят скином машинки,
-// а купленное и заслуженное лежит в одном списке owned.
+// а купленное и заслуженное лежит в одном списке owned. «Эндуро» заменил «Мотокросс» (cross): у кого он был, получает enduro.
 export type HelmetId = 'mohawk' | 'half' | 'rays' | 'feathers' | 'crown' | 'target' | 'crack' | 'skull' | 'falcon' | 'globe'
-  | 'pioneer' | 'cross' | 'gladiator' | 'shark' | 'astro' | 'oldtimer';
+  | 'biker' | 'cafe' | 'scrambler' | 'pioneer' | 'enduro' | 'gladiator' | 'shark' | 'astro' | 'oldtimer'
+  | 'plain' | 'pioneer-gold' | 'oldtimer-gold';
 export interface HelmetItem {
   id: HelmetId; price: number; stage?: number;
   hits?: number; // ударов по шлему соперника
@@ -37,18 +38,33 @@ export interface HelmetItem {
   stages?: number; // этапов тура с ударом
   water?: number; // раундов, где соперника забрала вода
   sweeps?: number; // этапов тура, выигранных 5:0
-  rookieTour?: true; // весь тур (каждая первая победа на этапе) пройден на Rookie
+  rookieTour?: true; // на каждом из 10 этапов тура хоть раз выиграл на Rookie (как скин «Старая школа»)
   skyFive?: true; // матч выигран 5:0, все пять раундов — ударами сверху
   nightRun?: true; // ночью банк ×8 сорван в порту, доках и на стройке подряд, без проигрыша и без забранного раньше банка
   wins?: number; // побед в матчах
+  tour?: number; // пройдено этапов тура (гладкий — за победу на этапе 1)
+  starter?: true; // есть у каждого с начала
 }
+// Первый бесплатный шлем: есть и надет с начала (docs/skins.md «Первый бесплатный шлем»). Сменить на 'oldtimer' — одна строка здесь
+// и ds_starter() в общем SQL. Условие стартового шлема переходит к его золотой версии: Пионер с золотыми очками или Ретро с золотой оправой.
+export type StarterHelmet = 'pioneer' | 'oldtimer';
+export const STARTER_HELMET = 'pioneer' as StarterHelmet;
+const OLD: HelmetItem[] = [
+  { id: 'pioneer', price: Infinity, rookieTour: true }, { id: 'oldtimer', price: Infinity, wins: 250 },
+];
+const GOLD: Record<StarterHelmet, HelmetItem> = {
+  pioneer: { id: 'pioneer-gold', price: Infinity, rookieTour: true }, oldtimer: { id: 'oldtimer-gold', price: Infinity, wins: 250 },
+};
 export const HELMETS: HelmetItem[] = [
-  { id: 'mohawk', price: 200, stage: 0 }, { id: 'half', price: 400, stage: 2 }, { id: 'rays', price: 700, stage: 4 },
+  { id: 'plain', price: Infinity, tour: 1 }, // гладкий в цвет машинки (helmet = null) — за победу на этапе 1; у прежних игроков уже есть
+  { id: 'mohawk', price: 200, stage: 0 }, { id: 'half', price: 400, stage: 2 }, { id: 'biker', price: 500, stage: 1 }, { id: 'cafe', price: 600, stage: 3 },
+  { id: 'rays', price: 700, stage: 4 }, { id: 'scrambler', price: 1000, stage: 5 },
   { id: 'feathers', price: 1200, stage: 6 }, { id: 'crown', price: 2000, stage: 8 },
   { id: 'target', price: Infinity, hits: 25 }, { id: 'crack', price: Infinity, hits: 100 }, { id: 'skull', price: Infinity, hits: 300 },
   { id: 'falcon', price: Infinity, above: 50 }, { id: 'globe', price: Infinity, stages: 10 },
-  { id: 'pioneer', price: Infinity, rookieTour: true }, { id: 'cross', price: Infinity, skyFive: true }, { id: 'gladiator', price: Infinity, nightRun: true },
-  { id: 'shark', price: Infinity, water: 25 }, { id: 'astro', price: Infinity, sweeps: 10 }, { id: 'oldtimer', price: Infinity, wins: 250 },
+  ...OLD.map((x): HelmetItem => (x.id === STARTER_HELMET ? { id: x.id, price: Infinity, starter: true } : x)), GOLD[STARTER_HELMET],
+  { id: 'enduro', price: Infinity, skyFive: true }, { id: 'gladiator', price: Infinity, nightRun: true },
+  { id: 'shark', price: Infinity, water: 25 }, { id: 'astro', price: Infinity, sweeps: 10 },
 ];
 
 // Перенос прежнего игрока в новую экономику: деньги и незакрытый банк ×5 один раз; кто не сыграл и ничего не купил — $20.

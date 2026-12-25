@@ -50,7 +50,7 @@ export const ru = {
     close: 'Закрыть магазин', tabs: { car: 'Машинки', color: 'Цвет', paint: 'Скины', helmet: 'Шлемы' }, groups: { classic: 'Классика', tour: 'Мировой тур', night: 'Подполье', merit: 'За заслуги', hits: 'За удары по шлему', form: 'Особая форма' },
     done: (n: number, all: number) => `Сделано ${n} из ${all}`, price: (sum: string) => `Цена ${sum}`, need: (what: string) => `Нужно: ${what}`, award: (what: string) => `Награда: ${what}`,
     beat: (who: string) => `Победите: ${who}`, short: (sum: string) => `Не хватает ${sum}`, buy: (sum: string) => `Купить за ${sum}`,
-    worn: 'Надето', bought: 'Куплено', wear: 'Надеть', wornTag: 'надето', have: 'есть', trophy: 'трофей', team: 'Командный', native: 'Родная', plain: 'Гладкий', soon: 'скоро',
+    worn: 'Надето', bought: 'Куплено', wear: 'Надеть', wornTag: 'надето', have: 'есть', trophy: 'трофей', team: 'Командный', native: 'Родная', soon: 'скоро',
     passStage: (n: number, country: string) => `Пройдите этап ${n}: ${country}`, winAt: (place: string) => `Победите в подполье: ${place}`, winAny: 'Победите в подпольной дуэли', underTag: 'подполье', withRating: 'Откроется вместе с рейтингом',
     notYet: 'Пока не продаётся', noMoney: 'Не хватает денег', failed: 'Покупка не прошла, попробуйте ещё раз',
   },
@@ -80,14 +80,16 @@ export const ru = {
     stripes: 'Полосы', check: 'Шахматка', bolt: 'Молния', fire: 'Огонь', retro: 'Ретро', hex: 'Соты', splash: 'Брызги', shards: 'Осколки', champion: 'Гран-при',
     wave: 'Волна', lava: 'Лава', toucan: 'Тукан', reef: 'Риф', frost: 'Мороз', deco: 'Ар-деко', tulip: 'Тюльпан', sweater: 'Свитер', dunes: 'Дюны', stadium: 'Стадион', lotus: 'Лотос', tile: 'Изразец', graffiti: 'Граффити',
     debut: 'Дебют', zero: 'Ноль', veteran: 'Ветеран', oldschool: 'Старая школа', passport: 'Паспорт', neon: 'Неон', jackpot: 'Куш', pennant: 'Вымпел', predator: 'Хищник', comet: 'Комета', aurora: 'Сияние',
-    mohawk: 'Гребень', half: 'Пополам', rays: 'Лучи', feathers: 'Перья', crown: 'Корона', target: 'Мишень', crack: 'Трещина', skull: 'Череп', falcon: 'Сокол', globe: 'Глобус', pioneer: 'Пионер', cross: 'Мотокросс', gladiator: 'Гладиатор', shark: 'Акула', astro: 'Астронавт', oldtimer: 'Ретро',
+    mohawk: 'Гребень', half: 'Пополам', rays: 'Лучи', feathers: 'Перья', crown: 'Корона', target: 'Мишень', crack: 'Трещина', skull: 'Череп', falcon: 'Сокол', globe: 'Глобус', plain: 'Гладкий', pioneer: 'Пионер', 'pioneer-gold': 'Золотые очки', enduro: 'Эндуро', biker: 'Байкер', cafe: 'Кафе-рейсер', scrambler: 'Скрэмблер', gladiator: 'Гладиатор', shark: 'Акула', astro: 'Астронавт', oldtimer: 'Ретро', 'oldtimer-gold': 'Ретро-золото',
+    equator: 'Экватор', deuce: 'Двойка', diagonal: 'Диагональ', wedge: 'Клин', shadow: 'Тень', ladder: 'Лестница', nightshift: 'Ночная смена', dirt: 'Грунт', fivebars: 'Пять полос', comeback: 'Камбэк', cup: 'Кубок',
   },
   // За что даётся заслуженный скин.
   earned: {
     debut: '10 побед', zero: 'победа 5:0 на пяти разных этапах', veteran: '100 побед', oldschool: 'все десять этапов на Rookie', passport: 'победы над соперниками из 10 стран',
     neon: '10 побед в подпольных дуэлях', jackpot: 'пять раз сорвать банк ×8', pennant: 'национальная лига', predator: 'континентальная лига', comet: 'мировая лига', aurora: 'финал восьми первого сезона',
     target: '25 ударов по шлему', crack: '100 ударов по шлему', skull: '300 ударов по шлему', falcon: '50 ударов сверху', globe: 'удар по шлему на каждом этапе тура',
-    pioneer: 'весь тур на Rookie', cross: 'победа 5:0, все удары сверху', gladiator: '×8 на трёх точках подряд', shark: '25 соперников забрала вода', astro: 'победа 5:0 на каждом этапе тура', oldtimer: '250 побед',
+    pioneer: 'все этапы на Rookie', 'pioneer-gold': 'все этапы на Rookie', enduro: 'победа 5:0, все удары сверху', gladiator: '×8 на трёх точках подряд', shark: '25 соперников забрала вода', astro: 'победа 5:0 на каждом этапе тура', oldtimer: '250 побед', 'oldtimer-gold': '250 побед',
+    dirt: '25 побед', fivebars: '5 побед подряд с этапа 6', comeback: 'победа со счёта 0:3', cup: 'победа в финале тура',
   },
 
   // ——— Голос механика (docs/career.md, docs/events.md) ———
